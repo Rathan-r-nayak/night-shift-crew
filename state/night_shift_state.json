@@ -1,0 +1,54 @@
+{
+  "AaKA9pTOxJagQX6XnBuX": {
+    "key": "AaKA9pTOxJagQX6XnBuX",
+    "rule": "python:S8786",
+    "file_path": "src/textblob/_text.py",
+    "line": 246,
+    "status": "FIXED",
+    "branch": "night-shift/python-S8786-QX6XnBuX",
+    "attempts": 2,
+    "duration_sec": 85.33865139699992,
+    "error": "",
+    "pr_url": "",
+    "timestamp": "2026-12-17T22:15:09+00:00"
+  },
+  "AaKA9pTOxJagQX6XnBuY": {
+    "key": "AaKA9pTOxJagQX6XnBuY",
+    "rule": "python:S8510",
+    "file_path": "src/textblob/_text.py",
+    "line": 801,
+    "status": "FIXED",
+    "branch": "night-shift/python-S8510-QX6XnBuY",
+    "attempts": 1,
+    "duration_sec": 31.267462849000367,
+    "error": "",
+    "pr_url": "",
+    "timestamp": "2026-12-17T22:15:41+00:00"
+  },
+  "AaKA9pTOxJagQX6XnBuZ": {
+    "key": "AaKA9pTOxJagQX6XnBuZ",
+    "rule": "python:S4143",
+    "file_path": "src/textblob/_text.py",
+    "line": 1356,
+    "status": "FIXED",
+    "branch": "night-shift/python-S4143-QX6XnBuZ",
+    "attempts": 1,
+    "duration_sec": 45.259798180999496,
+    "error": "",
+    "pr_url": "",
+    "timestamp": "2026-12-17T22:16:26+00:00"
+  },
+  "AaKA9pRtxJagQX6XnBuW": {
+    "key": "AaKA9pRtxJagQX6XnBuW",
+    "rule": "python:S5779",
+    "file_path": "src/textblob/classifiers.py",
+    "line": 96,
+    "status": "FIXED",
+    "branch": "night-shift/python-S5779-QX6XnBuW",
+    "attempts": 1,
+    "duration_sec": 30.213409419000527,
+    "error": "",
+    "pr_url": "",
+    "timestamp": "2026-12-17T22:16:56+00:00"
+  }
+}
