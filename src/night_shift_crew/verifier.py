@@ -1,7 +1,7 @@
 from pathlib import Path
 import subprocess
 from night_shift_crew.sonar_scanner import SonarIssue
-
+from omega_client import traced
 
 def run_cmd(
     cmd: list[str],
@@ -21,12 +21,28 @@ def run_cmd(
     )
 
 
-def ensure_clean_repo(repo: Path) -> str:
-    status = run_cmd(["git", "status", "--porcelain"], cwd=repo, check=True)
-    if status.stdout.strip():
-        raise RuntimeError("Target repo has uncommitted changes. Commit or stash them first.")
-    return run_cmd(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=repo, check=True).stdout.strip()
+def recover_and_prepare_repo(repo: Path, base_branch: str) -> str:
+    current = run_cmd(
+        ["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=repo, check=True
+    ).stdout.strip()
+    status = run_cmd(["git", "status", "--porcelain"], cwd=repo, check=True).stdout.strip()
 
+    # Auto-recover if a previous run crashed mid-fix on a night-shift branch
+    if current.startswith("night-shift/"):
+        print(f"CRASH RECOVERY: Found interrupted branch '{current}'. Cleaning up...")
+        run_cmd(["git", "reset", "--hard"], cwd=repo)
+        run_cmd(["git", "clean", "-fd"], cwd=repo)
+        run_cmd(["git", "checkout", base_branch], cwd=repo, check=True)
+        run_cmd(["git", "branch", "-D", current], cwd=repo)
+        return base_branch
+
+    if status:
+        raise RuntimeError(
+            f"Target repo on '{current}' has uncommitted changes. Commit or stash them first."
+        )
+    if current != base_branch:
+        run_cmd(["git", "checkout", base_branch], cwd=repo, check=True)
+    return base_branch
 
 def checkout_fresh_branch(repo: Path, branch: str) -> None:
     # Delete stale branch if a prior crash left it behind
@@ -44,7 +60,7 @@ def has_changes(repo: Path, base_branch: str) -> tuple[bool, bool]:
     ).stdout.strip()
     return bool(diff_status), commits_ahead != "0"
 
-
+@traced(name="pytest_verify", kind="tool", capture_output=False)
 def run_pytest(repo: Path, timeout: int = 120) -> tuple[bool, str]:
     res = run_cmd(["uv", "run", "pytest", "-q", "--tb=short"], cwd=repo, capture=True, timeout=timeout)
     output = (res.stdout or "") + (res.stderr or "")

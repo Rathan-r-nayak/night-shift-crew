@@ -1,7 +1,9 @@
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
+
+IST = timezone(timedelta(hours=5, minutes=30), "IST")
 
 
 @dataclass
@@ -40,7 +42,7 @@ class StateStore:
 
     def record(self, rec: IssueRecord) -> None:
         if not rec.timestamp:
-            rec.timestamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
+            rec.timestamp = datetime.now(IST).isoformat(timespec="seconds")
         self._records[rec.key] = asdict(rec)
         self._save()
 

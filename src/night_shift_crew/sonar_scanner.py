@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 import httpx
+from omega_client import traced
+
 
 SONAR_API = "https://sonarcloud.io/api/issues/search"
 
@@ -19,6 +21,7 @@ class SonarIssue:
         return f"night-shift/{rule_slug}-{self.key[-8:]}"
 
 
+@traced(name="sonar_fetch_issues", kind="retriever")
 def fetch_open_python_issues(project_key: str, limit: int = 50) -> list[SonarIssue]:
     params = {
         "componentKeys": project_key,

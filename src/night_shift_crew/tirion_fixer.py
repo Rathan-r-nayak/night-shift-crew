@@ -1,7 +1,7 @@
 from pathlib import Path
 import subprocess
 from night_shift_crew.sonar_scanner import SonarIssue
-
+from omega_client import traced
 
 def read_code_snippet(repo: Path, rel_path: str, line: int | None, radius: int = 10) -> str:
     if line is None:
@@ -45,6 +45,7 @@ def build_prompt(repo: Path, issue: SonarIssue, previous_error: str = "") -> str
     return prompt
 
 
+@traced(name="tirion_fix", kind="tool")
 def run_tirion_fix(
     repo: Path,
     issue: SonarIssue,

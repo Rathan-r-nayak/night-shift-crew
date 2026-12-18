@@ -1,6 +1,7 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+IST = timezone(timedelta(hours=5, minutes=30), "IST")
 
 def write_morning_report(records: list[dict], report_path: Path, project_key: str) -> None:
     report_path.parent.mkdir(parents=True, exist_ok=True)
@@ -11,7 +12,7 @@ def write_morning_report(records: list[dict], report_path: Path, project_key: st
     lines = [
         f"# Night Shift Crew — Morning Report ({project_key})",
         "",
-        f"Generated: `{datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')}`",
+        f"Generated: `{datetime.now(IST).strftime('%Y-%m-%d %H:%M:%S IST')}`",
         "",
         "## Summary",
         f"- **Total Processed:** {len(records)}",
