@@ -116,6 +116,11 @@ def run_tirion_fix(
         use_omega=use_omega,
         store_path=store_path,
     )
+    resolved_bin = shutil.which(cmd[0])
+    if not resolved_bin:
+        raise FileNotFoundError(f"Required executable not found on PATH: {cmd[0]}")
+    safe_cmd = [resolved_bin, *cmd[1:]]
+
     if use_omega:
         print(
             f"\n$ omega subagent run --command tirion --arg --prompt --arg - "
@@ -125,8 +130,9 @@ def run_tirion_fix(
         print(f"\n$ tirion --prompt <{issue.rule} @ {issue.file_path}:{issue.line}>")
 
     return subprocess.run(
-        cmd,
+        safe_cmd,
         cwd=run_cwd,
+        shell=False,
         text=True,
         capture_output=False,  # Streams live to terminal
         timeout=timeout,

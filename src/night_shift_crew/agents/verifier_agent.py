@@ -11,6 +11,7 @@ optional push / PR publishing.
 
 from pathlib import Path
 import re
+import shutil
 import subprocess
 
 from omega_client import traced
@@ -18,6 +19,29 @@ from omega_client import traced
 from night_shift_crew.agents.scanner_agent import SonarIssue
 
 SUPPRESSION_COMMENT_RE = re.compile(r"#\s*(?:NOSONAR|noqa)\b", re.IGNORECASE)
+BRANCH_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/\-]{0,127}$")
+
+
+def validate_branch_name(branch: str) -> str:
+    """Validate a git branch name to prevent CLI argument injection (S8705)."""
+    candidate = branch.strip()
+    if (
+        not BRANCH_NAME_RE.fullmatch(candidate)
+        or ".." in candidate
+        or candidate.endswith("/")
+        or candidate.endswith(".lock")
+        or "//" in candidate
+    ):
+        raise ValueError(f"Invalid git branch name: {candidate!r}")
+    return candidate
+
+
+def _resolve_executable(executable: str) -> str:
+    """Resolve an executable safely via PATH without invoking a shell."""
+    resolved = shutil.which(executable)
+    if not resolved:
+        raise FileNotFoundError(f"Required executable not found on PATH: {executable}")
+    return resolved
 
 
 def run_cmd(
@@ -27,10 +51,14 @@ def run_cmd(
     capture: bool = True,
     timeout: int | None = None,
 ) -> subprocess.CompletedProcess:
+    if not cmd:
+        raise ValueError("Command cannot be empty")
+    safe_cmd = [_resolve_executable(cmd[0]), *cmd[1:]]
     print(f"\n$ {' '.join(cmd)}")
     return subprocess.run(
-        cmd,
+        safe_cmd,
         cwd=cwd,
+        shell=False,
         text=True,
         capture_output=capture,
         check=check,
@@ -39,6 +67,7 @@ def run_cmd(
 
 
 def recover_and_prepare_repo(repo: Path, base_branch: str) -> str:
+    safe_base = validate_branch_name(base_branch)
     current = run_cmd(
         ["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=repo, check=True
     ).stdout.strip()
@@ -49,32 +78,34 @@ def recover_and_prepare_repo(repo: Path, base_branch: str) -> str:
         print(f"CRASH RECOVERY: Found interrupted branch '{current}'. Cleaning up...")
         run_cmd(["git", "reset", "--hard"], cwd=repo)
         run_cmd(["git", "clean", "-fd"], cwd=repo)
-        run_cmd(["git", "checkout", base_branch], cwd=repo, check=True)
-        run_cmd(["git", "branch", "-D", current], cwd=repo)
-        return base_branch
+        run_cmd(["git", "checkout", safe_base], cwd=repo, check=True)
+        run_cmd(["git", "branch", "-D", validate_branch_name(current)], cwd=repo)
+        return safe_base
 
     if status:
         raise RuntimeError(
             f"Target repo on '{current}' has uncommitted changes. Commit or stash them first."
         )
-    if current != base_branch:
-        run_cmd(["git", "checkout", base_branch], cwd=repo, check=True)
-    return base_branch
+    if current != safe_base:
+        run_cmd(["git", "checkout", safe_base], cwd=repo, check=True)
+    return safe_base
 
 
 def checkout_fresh_branch(repo: Path, branch: str) -> None:
+    safe_branch = validate_branch_name(branch)
     # Delete stale branch if a prior crash left it behind
-    existing = run_cmd(["git", "branch", "--list", branch], cwd=repo, check=True).stdout.strip()
+    existing = run_cmd(["git", "branch", "--list", safe_branch], cwd=repo, check=True).stdout.strip()
     if existing:
-        run_cmd(["git", "branch", "-D", branch], cwd=repo, check=True)
-    run_cmd(["git", "checkout", "-b", branch], cwd=repo, check=True)
+        run_cmd(["git", "branch", "-D", safe_branch], cwd=repo, check=True)
+    run_cmd(["git", "checkout", "-b", safe_branch], cwd=repo, check=True)
 
 
 def has_changes(repo: Path, base_branch: str) -> tuple[bool, bool]:
     """Returns (has_uncommitted, has_commits_ahead)."""
+    safe_base = validate_branch_name(base_branch)
     diff_status = run_cmd(["git", "status", "--porcelain"], cwd=repo, check=True).stdout.strip()
     commits_ahead = run_cmd(
-        ["git", "rev-list", "--count", f"{base_branch}..HEAD"], cwd=repo, check=True
+        ["git", "rev-list", "--count", f"{safe_base}..HEAD"], cwd=repo, check=True
     ).stdout.strip()
     return bool(diff_status), commits_ahead != "0"
 
@@ -201,7 +232,9 @@ def commit_and_publish(
 
 
 def rollback_branch(repo: Path, base_branch: str, branch: str) -> None:
+    safe_base = validate_branch_name(base_branch)
+    safe_branch = validate_branch_name(branch)
     run_cmd(["git", "reset", "--hard"], cwd=repo)
     run_cmd(["git", "clean", "-fd"], cwd=repo)
-    run_cmd(["git", "checkout", base_branch], cwd=repo)
-    run_cmd(["git", "branch", "-D", branch], cwd=repo)
+    run_cmd(["git", "checkout", safe_base], cwd=repo)
+    run_cmd(["git", "branch", "-D", safe_branch], cwd=repo)

@@ -2,6 +2,7 @@ import argparse
 from datetime import datetime, timedelta, timezone
 import logging
 from pathlib import Path
+import re
 import shlex
 import subprocess
 import sys
@@ -26,11 +27,29 @@ from night_shift_crew.agents.verifier_agent import (
     rollback_branch,
     run_cmd,
     run_pytest,
+    validate_branch_name,
 )
 from night_shift_crew.state import IssueRecord, StateStore
 
 IST = timezone(timedelta(hours=5, minutes=30), "IST")
+RUN_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 logger = logging.getLogger(__name__)
+
+
+def sanitize_log(value: object) -> str:
+    """Strip CR/LF characters before logging to prevent log injection (S5145)."""
+    return str(value).replace("\r", "").replace("\n", "")
+
+
+def validate_run_id(raw: str) -> str:
+    """Allow only safe run IDs matching ``[A-Za-z0-9][A-Za-z0-9_-]{0,63}``."""
+    candidate = raw.strip()
+    if not RUN_ID_RE.fullmatch(candidate):
+        raise ValueError(
+            f"Invalid run_id {sanitize_log(candidate)!r}: "
+            "must match ^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+        )
+    return candidate
 
 
 def configure_logging(log_path: Path) -> None:
@@ -55,11 +74,11 @@ def configure_logging(log_path: Path) -> None:
 
 def resolve_run_id(explicit_run_id: str | None, active_run_file: Path) -> tuple[str, str]:
     if explicit_run_id and explicit_run_id.strip():
-        return explicit_run_id.strip(), "explicit"
+        return validate_run_id(explicit_run_id), "explicit"
     if active_run_file.exists():
         existing = active_run_file.read_text(encoding="utf-8").strip()
         if existing:
-            return existing, "resumed"
+            return validate_run_id(existing), "resumed"
     run_id = datetime.now(IST).strftime("%Y%m%d_%H%M%S")
     active_run_file.parent.mkdir(parents=True, exist_ok=True)
     active_run_file.write_text(run_id, encoding="utf-8")
@@ -219,29 +238,43 @@ def main() -> None:
     if not (target_repo / ".git").exists():
         sys.exit(f"Target is not a git repo: {target_repo}")
 
-    # Resolve crash-resumable runs/<run_id>/ directory, logging, and Omega FileTraceSink
-    active_run_file = Path("state/active_run.txt")
+    # Validate branch name up front to prevent git option/argument injection (S8705)
+    safe_base_branch = validate_branch_name(args.base_branch)
+
+    # Resolve crash-resumable runs/<run_id>/ directory safely inside runs/ (S2083/S8707)
+    active_run_file = Path("state/active_run.txt").resolve()
     run_id, run_mode = resolve_run_id(args.run_id, active_run_file)
-    run_dir = Path("runs") / run_id
+    runs_root = Path("runs").resolve()
+    run_dir = (runs_root / run_id).resolve()
+    if not run_dir.is_relative_to(runs_root):
+        raise ValueError(f"Invalid run_id '{sanitize_log(run_id)}': path escapes {runs_root}")
     run_dir.mkdir(parents=True, exist_ok=True)
-    log_path = run_dir / "run.log"
+    log_path = (run_dir / "run.log").resolve()
+    if not log_path.is_relative_to(run_dir):
+        raise ValueError(f"Log path escapes run directory: {sanitize_log(log_path)}")
     configure_logging(log_path)
 
+    safe_run_id = sanitize_log(run_id)
     if run_mode == "resumed":
-        logger.info("Resuming interrupted run '%s' from %s", run_id, active_run_file)
+        logger.info("Resuming interrupted run '%s' from %s", safe_run_id, active_run_file)
     elif run_mode == "explicit":
-        logger.info("Using explicit --run-id '%s'", run_id)
+        logger.info("Using explicit --run-id '%s'", safe_run_id)
     else:
-        logger.info("Started new run '%s' (recorded in %s)", run_id, active_run_file)
+        logger.info("Started new run '%s' (recorded in %s)", safe_run_id, active_run_file)
 
-    trace_path = run_dir / "omega_trace.json"
+    trace_path = (run_dir / "omega_trace.json").resolve()
+    if not trace_path.is_relative_to(run_dir):
+        raise ValueError(f"Trace path escapes run directory: {sanitize_log(trace_path)}")
     sink = FileTraceSink(trace_path)
     set_trace_sink(sink)
 
-    base_branch = recover_and_prepare_repo(target_repo, args.base_branch)
-    state = StateStore(Path("state/night_shift_state.json"))
-    report_path = Path("reports/morning_report.md")
-    run_report_path = run_dir / "morning_report.md"
+    base_branch = recover_and_prepare_repo(target_repo, safe_base_branch)
+    state = StateStore(Path("state/night_shift_state.json").resolve())
+    reports_root = Path("reports").resolve()
+    report_path = (reports_root / "morning_report.md").resolve()
+    run_report_path = (run_dir / "morning_report.md").resolve()
+    if not run_report_path.is_relative_to(run_dir):
+        raise ValueError(f"Report path escapes run directory: {sanitize_log(run_report_path)}")
 
     deadline = time.monotonic() + (args.max_hours * 3600)
     processed_this_run = 0
@@ -251,7 +284,7 @@ def main() -> None:
         while processed_this_run < args.max_issues and time.monotonic() < deadline:
             issues = fetch_open_python_issues(args.project, limit=50)
             pending = triage_issues(issues, state.is_processed)
-            logger.info("[Run %s] Found %d open Python issues (%d unprocessed, sorted by severity).", run_id, len(issues), len(pending))
+            logger.info("[Run %s] Found %d open Python issues (%d unprocessed, sorted by severity).", safe_run_id, len(issues), len(pending))
 
             if not pending:
                 if args.poll_interval <= 0:
@@ -278,18 +311,30 @@ def main() -> None:
                     direct_tirion=args.direct_tirion,
                 )
                 state.record(rec)
-                write_morning_report(state.all_records(), report_path, args.project, run_id=run_id)
-                write_morning_report(state.all_records(), run_report_path, args.project, run_id=run_id)
+                write_morning_report(
+                    state.all_records(),
+                    report_path,
+                    args.project,
+                    run_id=safe_run_id,
+                    allowed_root=reports_root,
+                )
+                write_morning_report(
+                    state.all_records(),
+                    run_report_path,
+                    args.project,
+                    run_id=safe_run_id,
+                    allowed_root=runs_root,
+                )
                 processed_this_run += 1
 
             if args.poll_interval <= 0:
                 break
         completed = True
     except KeyboardInterrupt:
-        logger.warning("Run '%s' interrupted; preserving %s for auto-resume.", run_id, active_run_file)
+        logger.warning("Run '%s' interrupted; preserving %s for auto-resume.", safe_run_id, active_run_file)
         raise
     except Exception:
-        logger.exception("Run '%s' failed with unhandled error; preserving %s for auto-resume.", run_id, active_run_file)
+        logger.exception("Run '%s' failed with unhandled error; preserving %s for auto-resume.", safe_run_id, active_run_file)
         raise
     finally:
         sink.flush()
@@ -299,7 +344,12 @@ def main() -> None:
         if active_run_file.read_text(encoding="utf-8").strip() == run_id:
             active_run_file.unlink()
 
-    logger.info("Shift complete. Report: %s | Omega trace: %s | Log: %s", report_path, trace_path, log_path)
+    logger.info(
+        "Shift complete. Report: %s | Omega trace: %s | Log: %s",
+        sanitize_log(report_path),
+        sanitize_log(trace_path),
+        sanitize_log(log_path),
+    )
 
 
 if __name__ == "__main__":

@@ -48,8 +48,19 @@ def write_morning_report(
     report_path: Path,
     project_key: str,
     run_id: str | None = None,
+    allowed_root: Path | None = None,
 ) -> None:
-    report_path.parent.mkdir(parents=True, exist_ok=True)
+    if ".." in report_path.parts:
+        raise ValueError(f"Report path must not contain '..': {report_path}")
+    resolved_report = report_path.resolve()
+    if allowed_root is not None:
+        resolved_root = allowed_root.resolve()
+        if not resolved_report.is_relative_to(resolved_root):
+            raise ValueError(f"Report path '{resolved_report}' escapes allowed root '{resolved_root}'")
+    if resolved_report.suffix != ".md":
+        raise ValueError(f"Report path must be a markdown (.md) file: {resolved_report}")
+
+    resolved_report.parent.mkdir(parents=True, exist_ok=True)
 
     fixed = [r for r in records if r["status"] == "FIXED"]
     guardrail_rejected = [r for r in records if r["status"] == "GUARDRAIL_REJECTED"]
@@ -144,4 +155,4 @@ def write_morning_report(
                 ]
             )
 
-    report_path.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
+    resolved_report.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")

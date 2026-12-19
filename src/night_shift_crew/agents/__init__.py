@@ -31,6 +31,7 @@ from night_shift_crew.agents.verifier_agent import (
     rollback_branch,
     run_cmd,
     run_pytest,
+    validate_branch_name,
 )
 
 __all__ = [
@@ -51,5 +52,6 @@ __all__ = [
     "run_tirion_fix",
     "sort_issues_by_severity",
     "triage_issues",
+    "validate_branch_name",
     "write_morning_report",
 ]
