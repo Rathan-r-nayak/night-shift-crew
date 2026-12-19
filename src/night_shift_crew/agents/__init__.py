@@ -13,7 +13,7 @@ Agents:
 """
 
 from night_shift_crew.agents.fixer_agent import build_prompt, build_tirion_command, run_tirion_fix
-from night_shift_crew.agents.reporter_agent import write_morning_report
+from night_shift_crew.agents.reporter_agent import send_slack_summary, write_morning_report
 from night_shift_crew.agents.scanner_agent import (
     SEVERITY_PRIORITY,
     SonarIssue,
@@ -53,5 +53,6 @@ __all__ = [
     "sort_issues_by_severity",
     "triage_issues",
     "validate_branch_name",
+    "send_slack_summary",
     "write_morning_report",
 ]

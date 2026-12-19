@@ -8,10 +8,11 @@ import subprocess
 import sys
 import time
 
+from dotenv import load_dotenv
 from omega_client import FileTraceSink, set_trace_sink, traced
 
 from night_shift_crew.agents.fixer_agent import run_tirion_fix
-from night_shift_crew.agents.reporter_agent import write_morning_report
+from night_shift_crew.agents.reporter_agent import send_slack_summary, write_morning_report
 from night_shift_crew.agents.scanner_agent import (
     SonarIssue,
     fetch_open_python_issues,
@@ -219,6 +220,7 @@ def process_issue(
 
 
 def main() -> None:
+    load_dotenv()
     parser = argparse.ArgumentParser(description="Night Shift Crew — Autonomous SonarQube Fixer")
     parser.add_argument("--target", type=Path, default=Path("../TextBlob"))
     parser.add_argument("--project", default="Rathan-r-nayak_TextBlob")
@@ -355,6 +357,8 @@ def main() -> None:
     if completed and active_run_file.exists():
         if active_run_file.read_text(encoding="utf-8").strip() == run_id:
             active_run_file.unlink()
+
+    send_slack_summary(state.all_records(), args.project, run_id=safe_run_id)
 
     logger.info(
         "Shift complete. Report: %s | Omega trace: %s | Log: %s",

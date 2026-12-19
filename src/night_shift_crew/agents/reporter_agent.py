@@ -7,9 +7,15 @@ collapsible unified git diffs for verified fixes.
 """
 
 from datetime import datetime, timedelta, timezone
+import logging
+import os
 from pathlib import Path
 
+import httpx
+
 IST = timezone(timedelta(hours=5, minutes=30), "IST")
+SLACK_WEBHOOK_PREFIX = "https://hooks.slack.com/services/"
+logger = logging.getLogger(__name__)
 
 
 def _status_banner(fixed_count: int, failed_count: int) -> str:
@@ -160,3 +166,64 @@ def write_morning_report(
             )
 
     resolved_report.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
+
+
+def send_slack_summary(
+    records: list[dict],
+    project_key: str,
+    run_id: str | None = None,
+    webhook_url: str | None = None,
+) -> bool:
+    """Send a best-effort Slack morning-report summary via incoming webhook."""
+    url = (webhook_url if webhook_url is not None else os.getenv("SLACK_WEBHOOK_URL", "")).strip()
+    if not url:
+        return False
+    if not url.startswith(SLACK_WEBHOOK_PREFIX):
+        logger.warning(
+            "Skipping Slack notification: webhook URL must start with '%s'.",
+            SLACK_WEBHOOK_PREFIX,
+        )
+        return False
+
+    fixed = [r for r in records if r["status"] == "FIXED"]
+    guardrail_rejected = [r for r in records if r["status"] == "GUARDRAIL_REJECTED"]
+    test_failed = [r for r in records if r["status"] == "FAILED"]
+    timed_out = [r for r in records if r["status"] == "TIMED_OUT"]
+    no_changes = [r for r in records if r["status"] == "NO_CHANGES"]
+    not_fixed = [r for r in records if r["status"] != "FIXED"]
+
+    header = f"*Night Shift Crew — Morning Report ({project_key})*"
+    if run_id:
+        header += f" | Run `{run_id}`"
+
+    banner = _status_banner(len(fixed), len(not_fixed))
+    lines = [
+        header,
+        f"> {banner}",
+        "",
+        (
+            f"*Total:* {len(records)}  |  "
+            f"*Fixed:* {len(fixed)}  |  "
+            f"*Guardrail Rejected:* {len(guardrail_rejected)}  |  "
+            f"*Test Failed:* {len(test_failed)}  |  "
+            f"*Timed Out:* {len(timed_out)}  |  "
+            f"*No Changes:* {len(no_changes)}"
+        ),
+    ]
+
+    if fixed:
+        lines.extend(["", "*Verified Patches:*"])
+        for r in fixed:
+            target = r["pr_url"] if r.get("pr_url") else f"`{r['branch']}`"
+            lines.append(f"• `{r['rule']}` (`{r['file_path']}:{r['line']}`) — {target}")
+
+    payload = {"text": "\n".join(lines)}
+    transport = httpx.HTTPTransport(local_address="0.0.0.0", retries=2)
+    try:
+        with httpx.Client(timeout=10.0, transport=transport) as client:
+            resp = client.post(url, json=payload)
+            resp.raise_for_status()
+            return resp.is_success
+    except Exception as exc:
+        logger.warning("Failed to send Slack morning report notification: %s", exc)
+        return False

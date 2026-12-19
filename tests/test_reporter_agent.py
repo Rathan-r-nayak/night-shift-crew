@@ -3,9 +3,10 @@
 from pathlib import Path
 import re
 
+import httpx
 import pytest
 
-from night_shift_crew.agents.reporter_agent import write_morning_report
+from night_shift_crew.agents.reporter_agent import send_slack_summary, write_morning_report
 
 
 def test_write_morning_report_renders_all_sections_and_html_summary(tmp_path: Path) -> None:
@@ -130,3 +131,119 @@ def test_write_morning_report_rejects_unsafe_paths(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError):
         write_morning_report([], root / "report.txt", "demo/repo", allowed_root=root)
+
+
+def test_send_slack_summary_returns_false_when_env_unset(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("SLACK_WEBHOOK_URL", raising=False)
+    called = False
+
+    def fake_post(self: httpx.Client, url: str, json: dict) -> httpx.Response:
+        nonlocal called
+        called = True
+        return httpx.Response(200, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx.Client, "post", fake_post)
+
+    assert send_slack_summary([], "demo/repo", run_id="20261219_230000") is False
+    assert not called
+
+
+def test_send_slack_summary_rejects_non_slack_url(monkeypatch: pytest.MonkeyPatch) -> None:
+    called = False
+
+    def fake_post(self: httpx.Client, url: str, json: dict) -> httpx.Response:
+        nonlocal called
+        called = True
+        return httpx.Response(200, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx.Client, "post", fake_post)
+
+    assert (
+        send_slack_summary(
+            [],
+            "demo/repo",
+            run_id="20261219_230000",
+            webhook_url="http://example.com/hook",
+        )
+        is False
+    )
+    assert not called
+
+
+def test_send_slack_summary_posts_expected_payload(monkeypatch: pytest.MonkeyPatch) -> None:
+    captured: dict[str, object] = {}
+    webhook = "https://hooks.slack.com/services/example-workspace/example-channel/placeholder"
+
+    def fake_post(self: httpx.Client, url: str, json: dict) -> httpx.Response:
+        captured["url"] = url
+        captured["json"] = json
+        return httpx.Response(200, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx.Client, "post", fake_post)
+
+    records = [
+        {
+            "key": "k1",
+            "rule": "python:S5779",
+            "file_path": "pkg/a.py",
+            "line": 12,
+            "status": "FIXED",
+            "branch": "night-shift/python-S5779-11111111",
+            "attempts": 1,
+            "duration_sec": 12.0,
+            "error": "",
+            "pr_url": "https://github.com/org/repo/pull/7",
+        },
+        {
+            "key": "k2",
+            "rule": "python:S100",
+            "file_path": "pkg/b.py",
+            "line": 3,
+            "status": "FIXED",
+            "branch": "night-shift/python-S100-22222222",
+            "attempts": 1,
+            "duration_sec": 8.0,
+            "error": "",
+            "pr_url": "",
+        },
+        {
+            "key": "k3",
+            "rule": "python:S8786",
+            "file_path": "pkg/c.py",
+            "line": 44,
+            "status": "GUARDRAIL_REJECTED",
+            "branch": "night-shift/python-S8786-33333333",
+            "attempts": 2,
+            "duration_sec": 20.0,
+            "error": "Blast-radius violation",
+            "pr_url": "",
+        },
+    ]
+
+    ok = send_slack_summary(records, "demo/repo", run_id="20261219_230000", webhook_url=webhook)
+
+    assert ok is True
+    assert captured["url"] == webhook
+    text = captured["json"]["text"]
+    assert "Night Shift Crew — Morning Report (demo/repo)" in text
+    assert "20261219_230000" in text
+    assert "Coffee's ready — base branch is untouched." in text
+    assert "*Total:* 3" in text
+    assert "*Fixed:* 2" in text
+    assert "*Guardrail Rejected:* 1" in text
+    assert "*Test Failed:* 0" in text
+    assert "*Timed Out:* 0" in text
+    assert "*No Changes:* 0" in text
+    assert "https://github.com/org/repo/pull/7" in text
+    assert "`night-shift/python-S100-22222222`" in text
+
+
+def test_send_slack_summary_catches_network_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    webhook = "https://hooks.slack.com/services/example-workspace/example-channel/placeholder"
+
+    def fake_post(self: httpx.Client, url: str, json: dict) -> httpx.Response:
+        raise httpx.ConnectError("connection refused")
+
+    monkeypatch.setattr(httpx.Client, "post", fake_post)
+
+    assert send_slack_summary([], "demo/repo", run_id="20261219_230000", webhook_url=webhook) is False
