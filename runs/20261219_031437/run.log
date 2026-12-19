@@ -1,0 +1,57 @@
+2026-12-19 03:14:37 IST [INFO] Started new run '20261219_031437' (recorded in state/active_run.txt)
+2026-12-19 03:14:37 IST [INFO] HTTP Request: GET https://sonarcloud.io/api/issues/search?componentKeys=Rathan-r-nayak_markdown&resolved=false&languages=py&ps=50 "HTTP/1.1 200 "
+2026-12-19 03:14:37 IST [INFO] [Run 20261219_031437] Found 12 open Python issues (10 unprocessed).
+2026-12-19 03:14:37 IST [INFO] ======================================================================
+2026-12-19 03:14:37 IST [INFO] Target Issue: [python:S8786] markdown/blockprocessors.py:591
+2026-12-19 03:14:37 IST [INFO] Message: Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+2026-12-19 03:14:37 IST [INFO] --- Attempt 1/2 ---
+2026-12-19 03:17:37 IST [WARNING] ROLLBACK (TIMED_OUT): Tirion timed out after 180s
+2026-12-19 03:17:37 IST [INFO] ======================================================================
+2026-12-19 03:17:37 IST [INFO] Target Issue: [python:S5779] tools/superfences_formaters.py:55
+2026-12-19 03:17:37 IST [INFO] Message: Don't use assert inside a try-except that catches AssertionError.
+2026-12-19 03:17:37 IST [INFO] --- Attempt 1/2 ---
+2026-12-19 03:18:07 IST [INFO] SUCCESS: Verified fix on branch 'night-shift/python-S5779-wqSMNdUm'
+2026-12-19 03:18:07 IST [INFO] ======================================================================
+2026-12-19 03:18:07 IST [INFO] Target Issue: [python:S3516] markdown/extensions/attr_list.py:182
+2026-12-19 03:18:07 IST [INFO] Message: Refactor this method to not always return the same value.
+2026-12-19 03:18:07 IST [INFO] --- Attempt 1/2 ---
+2026-12-19 03:21:07 IST [WARNING] ROLLBACK (TIMED_OUT): Tirion timed out after 180s
+2026-12-19 03:21:07 IST [INFO] ======================================================================
+2026-12-19 03:21:07 IST [INFO] Target Issue: [python:S8786] markdown/extensions/footnotes.py:293
+2026-12-19 03:21:07 IST [INFO] Message: Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+2026-12-19 03:21:07 IST [INFO] --- Attempt 1/2 ---
+2026-12-19 03:21:55 IST [WARNING] ROLLBACK (NO_CHANGES): Tirion made no file changes
+2026-12-19 03:21:55 IST [INFO] ======================================================================
+2026-12-19 03:21:55 IST [INFO] Target Issue: [python:S8510] markdown/extensions/footnotes.py:449
+2026-12-19 03:21:55 IST [INFO] Message: Rename this loop variable; it shadows the outer loop variable "link".
+2026-12-19 03:21:55 IST [INFO] --- Attempt 1/2 ---
+2026-12-19 03:22:15 IST [INFO] SUCCESS: Verified fix on branch 'night-shift/python-S8510-wqSMNdUI'
+2026-12-19 03:22:15 IST [INFO] ======================================================================
+2026-12-19 03:22:15 IST [INFO] Target Issue: [python:S8786] markdown/extensions/legacy_attrs.py:43
+2026-12-19 03:22:15 IST [INFO] Message: Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+2026-12-19 03:22:15 IST [INFO] --- Attempt 1/2 ---
+2026-12-19 03:23:25 IST [INFO] SUCCESS: Verified fix on branch 'night-shift/python-S8786-wqSMNdUD'
+2026-12-19 03:23:25 IST [INFO] ======================================================================
+2026-12-19 03:23:25 IST [INFO] Target Issue: [python:S930] markdown/treeprocessors.py:286
+2026-12-19 03:23:25 IST [INFO] Message: Remove 1 unexpected arguments; 'handleMatch' expects 1 positional arguments.
+2026-12-19 03:23:25 IST [INFO] --- Attempt 1/2 ---
+2026-12-19 03:23:49 IST [INFO] --- Attempt 2/2 ---
+2026-12-19 03:24:04 IST [WARNING] ROLLBACK (FAILED): FAILED (errors=542, skipped=92)
+2026-12-19 03:24:04 IST [INFO] ======================================================================
+2026-12-19 03:24:04 IST [INFO] Target Issue: [python:S8786] markdown/extensions/tables.py:42
+2026-12-19 03:24:04 IST [INFO] Message: Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+2026-12-19 03:24:04 IST [INFO] --- Attempt 1/2 ---
+2026-12-19 03:26:08 IST [INFO] --- Attempt 2/2 ---
+2026-12-19 03:29:08 IST [WARNING] ROLLBACK (TIMED_OUT): Tirion timed out after 180s
+2026-12-19 03:29:08 IST [INFO] ======================================================================
+2026-12-19 03:29:08 IST [INFO] Target Issue: [python:S8786] markdown/preprocessors.py:74
+2026-12-19 03:29:08 IST [INFO] Message: Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+2026-12-19 03:29:08 IST [INFO] --- Attempt 1/2 ---
+2026-12-19 03:29:28 IST [INFO] --- Attempt 2/2 ---
+2026-12-19 03:30:29 IST [WARNING] ROLLBACK (FAILED): FAILED (failures=35, skipped=113)
+2026-12-19 03:30:29 IST [INFO] ======================================================================
+2026-12-19 03:30:29 IST [INFO] Target Issue: [python:S8786] markdown/extensions/wikilinks.py:33
+2026-12-19 03:30:29 IST [INFO] Message: Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+2026-12-19 03:30:29 IST [INFO] --- Attempt 1/2 ---
+2026-12-19 03:31:14 IST [INFO] SUCCESS: Verified fix on branch 'night-shift/python-S8786-wqSMNdUF'
+2026-12-19 03:31:14 IST [INFO] Shift complete. Report: reports/morning_report.md | Omega trace: runs/20261219_031437/omega_trace.json | Log: runs/20261219_031437/run.log

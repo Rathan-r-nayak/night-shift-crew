@@ -2,17 +2,23 @@ import argparse
 from datetime import datetime, timedelta, timezone
 import logging
 from pathlib import Path
+import shlex
 import subprocess
 import sys
 import time
 
 from omega_client import FileTraceSink, set_trace_sink, traced
 
-from night_shift_crew.reporter import write_morning_report
-from night_shift_crew.sonar_scanner import SonarIssue, fetch_open_python_issues
-from night_shift_crew.state import IssueRecord, StateStore
-from night_shift_crew.tirion_fixer import run_tirion_fix
-from night_shift_crew.verifier import (
+from night_shift_crew.agents.fixer_agent import run_tirion_fix
+from night_shift_crew.agents.reporter_agent import write_morning_report
+from night_shift_crew.agents.scanner_agent import (
+    SonarIssue,
+    fetch_open_python_issues,
+    triage_issues,
+)
+from night_shift_crew.agents.verifier_agent import (
+    capture_diff,
+    check_diff_guardrails,
     checkout_fresh_branch,
     commit_and_publish,
     has_changes,
@@ -21,6 +27,7 @@ from night_shift_crew.verifier import (
     run_cmd,
     run_pytest,
 )
+from night_shift_crew.state import IssueRecord, StateStore
 
 IST = timezone(timedelta(hours=5, minutes=30), "IST")
 logger = logging.getLogger(__name__)
@@ -67,31 +74,49 @@ def process_issue(
     max_retries: int,
     push: bool,
     create_pr: bool,
+    test_cmd: list[str] | None = None,
+    direct_tirion: bool = False,
 ) -> IssueRecord:
     start = time.monotonic()
     logger.info("=" * 70)
-    logger.info("Target Issue: [%s] %s:%s", issue.rule, issue.file_path, issue.line)
+    logger.info(
+        "Target Issue [%s]: [%s] %s:%s",
+        issue.severity,
+        issue.rule,
+        issue.file_path,
+        issue.line,
+    )
     logger.info("Message: %s", issue.message)
 
     checkout_fresh_branch(repo, issue.branch_name)
     previous_error = ""
     status = "FAILED"
     pr_url = ""
+    diff_text = ""
     attempts = 0
+    test_runner = shlex.join(test_cmd) if test_cmd else "uv run pytest -q --tb=short"
 
     try:
         for attempt in range(1, max_retries + 2):
             attempts = attempt
             logger.info("--- Attempt %d/%d ---", attempt, max_retries + 1)
             try:
-                tirion_res = run_tirion_fix(repo, issue, previous_error=previous_error)
+                tirion_res = run_tirion_fix(
+                    repo,
+                    issue,
+                    previous_error=previous_error,
+                    direct_tirion=direct_tirion,
+                )
             except subprocess.TimeoutExpired:
                 status = "TIMED_OUT"
                 previous_error = "Tirion timed out after 180s"
                 break
 
             if tirion_res.returncode != 0:
+                status = "FAILED"
                 previous_error = f"Tirion exited with code {tirion_res.returncode}"
+                run_cmd(["git", "reset", "--hard", base_branch], cwd=repo)
+                run_cmd(["git", "clean", "-fd"], cwd=repo)
                 continue
 
             uncommitted, ahead = has_changes(repo, base_branch)
@@ -100,18 +125,36 @@ def process_issue(
                 previous_error = "Tirion made no file changes"
                 break
 
-            passed, pytest_out = run_pytest(repo)
+            # Gate 1: Blast-radius & anti-cheat guard
+            guard_ok, guard_reason = check_diff_guardrails(
+                repo,
+                issue.file_path,
+                base_ref=base_branch,
+            )
+            if not guard_ok:
+                status = "GUARDRAIL_REJECTED"
+                previous_error = guard_reason
+                logger.warning("GATE 1 REJECTED (attempt %d/%d): %s", attempt, max_retries + 1, guard_reason)
+                run_cmd(["git", "reset", "--hard", base_branch], cwd=repo)
+                run_cmd(["git", "clean", "-fd"], cwd=repo)
+                continue
+
+            # Gate 2: Test suite verification
+            passed, test_out = run_pytest(repo, test_cmd=test_cmd)
             if passed:
+                # Gate 3: Capture unified diff before committing
+                diff_text = capture_diff(repo, base_ref=base_branch)
                 pr_url = commit_and_publish(
                     repo, issue, has_uncommitted=uncommitted, push=push, create_pr=create_pr
                 )
                 run_cmd(["git", "checkout", base_branch], cwd=repo, check=True)
                 status = "FIXED"
                 previous_error = ""
-                logger.info("SUCCESS: Verified fix on branch '%s'", issue.branch_name)
+                logger.info("SUCCESS: 3-Gate verified fix on branch '%s'", issue.branch_name)
                 break
 
-            previous_error = pytest_out
+            status = "FAILED"
+            previous_error = test_out
             run_cmd(["git", "reset", "--hard", base_branch], cwd=repo)
             run_cmd(["git", "clean", "-fd"], cwd=repo)
 
@@ -122,6 +165,12 @@ def process_issue(
         logger.warning("ROLLBACK (%s): %s", status, exc)
         rollback_branch(repo, base_branch, issue.branch_name)
 
+    error_summary = ""
+    if status == "GUARDRAIL_REJECTED":
+        error_summary = " ".join(previous_error.splitlines()).strip()
+    elif status != "FIXED" and previous_error:
+        error_summary = previous_error.splitlines()[-1]
+
     return IssueRecord(
         key=issue.key,
         rule=issue.rule,
@@ -131,8 +180,10 @@ def process_issue(
         branch=issue.branch_name,
         attempts=attempts,
         duration_sec=time.monotonic() - start,
-        error=previous_error.splitlines()[-1] if status != "FIXED" else "",
+        error=error_summary,
         pr_url=pr_url,
+        diff=diff_text if status == "FIXED" else "",
+        test_runner=test_runner,
     )
 
 
@@ -148,7 +199,21 @@ def main() -> None:
     parser.add_argument("--push", action="store_true", help="Push verified branches to origin")
     parser.add_argument("--pr", action="store_true", help="Open GitHub PRs via gh CLI (requires --push)")
     parser.add_argument("--run-id", default=None, help="Resume a specific run_id under runs/")
+    parser.add_argument(
+        "--test-cmd",
+        default="uv run pytest -q --tb=short",
+        help="Test command to run for verification",
+    )
+    parser.add_argument(
+        "--direct-tirion",
+        action="store_true",
+        help="Invoke tirion directly instead of wrapping with 'omega subagent run'",
+    )
     args = parser.parse_args()
+
+    test_cmd = shlex.split(args.test_cmd)
+    if not test_cmd:
+        parser.error("--test-cmd cannot be empty")
 
     target_repo = args.target.resolve()
     if not (target_repo / ".git").exists():
@@ -185,8 +250,8 @@ def main() -> None:
     try:
         while processed_this_run < args.max_issues and time.monotonic() < deadline:
             issues = fetch_open_python_issues(args.project, limit=50)
-            pending = [i for i in issues if not state.is_processed(i.key)]
-            logger.info("[Run %s] Found %d open Python issues (%d unprocessed).", run_id, len(issues), len(pending))
+            pending = triage_issues(issues, state.is_processed)
+            logger.info("[Run %s] Found %d open Python issues (%d unprocessed, sorted by severity).", run_id, len(issues), len(pending))
 
             if not pending:
                 if args.poll_interval <= 0:
@@ -209,10 +274,12 @@ def main() -> None:
                     max_retries=args.retries,
                     push=args.push,
                     create_pr=args.pr,
+                    test_cmd=test_cmd,
+                    direct_tirion=args.direct_tirion,
                 )
                 state.record(rec)
-                write_morning_report(state.all_records(), report_path, args.project)
-                write_morning_report(state.all_records(), run_report_path, args.project)
+                write_morning_report(state.all_records(), report_path, args.project, run_id=run_id)
+                write_morning_report(state.all_records(), run_report_path, args.project, run_id=run_id)
                 processed_this_run += 1
 
             if args.poll_interval <= 0:

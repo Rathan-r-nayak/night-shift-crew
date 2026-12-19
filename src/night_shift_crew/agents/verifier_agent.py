@@ -1,7 +1,24 @@
+"""Gatekeeper / Verifier Agent.
+
+Runs 3-Gate Verification on every candidate fix before it can be committed:
+    - Gate 1: Blast-Radius & Anti-Cheat Guard (`check_diff_guardrails`)
+    - Gate 2: Test Suite (`run_pytest`)
+    - Gate 3: Diff Capture (`capture_diff`)
+
+Also manages isolated git branch lifecycle, crash recovery, rollback, and
+optional push / PR publishing.
+"""
+
 from pathlib import Path
+import re
 import subprocess
-from night_shift_crew.sonar_scanner import SonarIssue
+
 from omega_client import traced
+
+from night_shift_crew.agents.scanner_agent import SonarIssue
+
+SUPPRESSION_COMMENT_RE = re.compile(r"#\s*(?:NOSONAR|noqa)\b", re.IGNORECASE)
+
 
 def run_cmd(
     cmd: list[str],
@@ -44,6 +61,7 @@ def recover_and_prepare_repo(repo: Path, base_branch: str) -> str:
         run_cmd(["git", "checkout", base_branch], cwd=repo, check=True)
     return base_branch
 
+
 def checkout_fresh_branch(repo: Path, branch: str) -> None:
     # Delete stale branch if a prior crash left it behind
     existing = run_cmd(["git", "branch", "--list", branch], cwd=repo, check=True).stdout.strip()
@@ -60,13 +78,87 @@ def has_changes(repo: Path, base_branch: str) -> tuple[bool, bool]:
     ).stdout.strip()
     return bool(diff_status), commits_ahead != "0"
 
-@traced(name="pytest_verify", kind="tool", capture_output=False)
-def run_pytest(repo: Path, timeout: int = 120) -> tuple[bool, str]:
-    res = run_cmd(["uv", "run", "pytest", "-q", "--tb=short"], cwd=repo, capture=True, timeout=timeout)
+
+def _normalize_repo_path(path_str: str) -> str:
+    return Path(path_str.strip()).as_posix().removeprefix("./")
+
+
+@traced(name="gate1_diff_guardrails", kind="tool")
+def check_diff_guardrails(
+    repo: Path,
+    expected_file: str,
+    max_deletions: int = 50,
+    base_ref: str | None = None,
+) -> tuple[bool, str]:
+    """Gate 1: Blast-radius and anti-cheat guard over the git diff.
+
+    Returns (passed, reason). When passed is True, reason is empty.
+    """
+    ref_args = [base_ref] if base_ref else []
+    names_out = run_cmd(["git", "diff", "--name-only", *ref_args], cwd=repo, check=True).stdout
+    modified_files = [_normalize_repo_path(line) for line in names_out.splitlines() if line.strip()]
+
+    if not modified_files:
+        return False, "NO_CHANGES: No files were modified."
+
+    expected_norm = _normalize_repo_path(expected_file)
+    out_of_scope = [f for f in modified_files if f != expected_norm]
+    if out_of_scope:
+        return (
+            False,
+            f"Blast-radius violation: modified file(s) outside '{expected_norm}': "
+            f"{', '.join(out_of_scope)}",
+        )
+
+    numstat_out = run_cmd(["git", "diff", "--numstat", *ref_args], cwd=repo, check=True).stdout
+    total_deletions = 0
+    for line in numstat_out.splitlines():
+        parts = line.split("\t")
+        if len(parts) >= 2 and parts[1].isdigit():
+            total_deletions += int(parts[1])
+
+    if total_deletions > max_deletions:
+        return (
+            False,
+            f"Excessive deletions: {total_deletions} deleted lines exceed max_deletions={max_deletions}.",
+        )
+
+    diff_text = run_cmd(["git", "diff", *ref_args], cwd=repo, check=True).stdout
+    for line in diff_text.splitlines():
+        if line.startswith("+") and not line.startswith("+++"):
+            match = SUPPRESSION_COMMENT_RE.search(line)
+            if match:
+                return (
+                    False,
+                    f"Anti-cheat violation: added suppression comment '{match.group(0)}' "
+                    f"in line: {line[1:].strip()[:120]}",
+                )
+
+    return True, ""
+
+
+@traced(name="gate2_test_suite", kind="tool", capture_output=False)
+def run_pytest(repo: Path, timeout: int = 120, test_cmd: list[str] | None = None) -> tuple[bool, str]:
+    """Gate 2: Run the verification test suite."""
+    cmd = test_cmd or ["uv", "run", "pytest", "-q", "--tb=short"]
+    res = run_cmd(
+        cmd,
+        cwd=repo,
+        capture=True,
+        timeout=timeout,
+    )
     output = (res.stdout or "") + (res.stderr or "")
     tail = "\n".join(output.splitlines()[-25:])
     print(tail)
     return res.returncode == 0, output
+
+
+@traced(name="gate3_capture_diff", kind="tool", capture_output=False)
+def capture_diff(repo: Path, base_ref: str | None = None) -> str:
+    """Gate 3: Capture the verified unified git diff."""
+    ref_args = [base_ref] if base_ref else []
+    res = run_cmd(["git", "diff", *ref_args], cwd=repo, check=True)
+    return res.stdout or ""
 
 
 def commit_and_publish(
@@ -97,7 +189,7 @@ def commit_and_publish(
                         f"- **Rule:** `{issue.rule}`\n"
                         f"- **Location:** `{issue.file_path}:{issue.line}`\n"
                         f"- **Issue:** {issue.message}\n"
-                        f"- **Verification:** `uv run pytest` passed."
+                        f"- **Verification:** Passed Gate 1 guardrails and Gate 2 test suite."
                     ),
                 ],
                 cwd=repo,

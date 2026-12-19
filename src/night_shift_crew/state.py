@@ -1,6 +1,9 @@
+"""Crash-proof atomic state checkpointing for Night Shift Crew."""
+
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta, timezone
 import json
+import os
 from pathlib import Path
 
 IST = timezone(timedelta(hours=5, minutes=30), "IST")
@@ -12,13 +15,15 @@ class IssueRecord:
     rule: str
     file_path: str
     line: int | None
-    status: str  # FIXED | FAILED | TIMED_OUT | NO_CHANGES
+    status: str  # FIXED | FAILED | GUARDRAIL_REJECTED | TIMED_OUT | NO_CHANGES
     branch: str
     attempts: int
     duration_sec: float
     error: str = ""
     pr_url: str = ""
     timestamp: str = ""
+    diff: str = ""
+    test_runner: str = ""
 
 
 class StateStore:
@@ -30,12 +35,26 @@ class StateStore:
     def _load(self) -> dict[str, dict]:
         if not self.path.exists():
             return {}
-        return json.loads(self.path.read_text(encoding="utf-8"))
+        data = json.loads(self.path.read_text(encoding="utf-8"))
+        # Ensure backward compatibility with older state files missing new optional fields
+        for record in data.values():
+            record.setdefault("diff", "")
+            record.setdefault("test_runner", "")
+        return data
 
     def _save(self) -> None:
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(self._records, indent=2), encoding="utf-8")
-        tmp.replace(self.path)
+        tmp = self.path.with_name(f"{self.path.name}.tmp")
+        payload = json.dumps(self._records, indent=2)
+        try:
+            with tmp.open("w", encoding="utf-8") as f:
+                f.write(payload)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp, self.path)
+        except BaseException:
+            if tmp.exists():
+                tmp.unlink(missing_ok=True)
+            raise
 
     def is_processed(self, issue_key: str) -> bool:
         return issue_key in self._records

@@ -1,9 +1,25 @@
+"""Triage / Scanner Agent.
+
+Polls SonarQube Cloud for open Python issues, filters out already-processed
+issues, and sorts pending issues by severity priority:
+    BLOCKER -> CRITICAL -> MAJOR -> MINOR -> INFO.
+"""
+
+from collections.abc import Callable
 from dataclasses import dataclass
+
 import httpx
 from omega_client import traced
 
-
 SONAR_API = "https://sonarcloud.io/api/issues/search"
+
+SEVERITY_PRIORITY: dict[str, int] = {
+    "BLOCKER": 0,
+    "CRITICAL": 1,
+    "MAJOR": 2,
+    "MINOR": 3,
+    "INFO": 4,
+}
 
 
 @dataclass(frozen=True)
@@ -19,6 +35,25 @@ class SonarIssue:
     def branch_name(self) -> str:
         rule_slug = self.rule.replace(":", "-")
         return f"night-shift/{rule_slug}-{self.key[-8:]}"
+
+    @property
+    def severity_rank(self) -> int:
+        return SEVERITY_PRIORITY.get(self.severity.upper(), len(SEVERITY_PRIORITY))
+
+
+def sort_issues_by_severity(issues: list[SonarIssue]) -> list[SonarIssue]:
+    """Return issues sorted by severity priority (BLOCKER -> INFO)."""
+    return sorted(issues, key=lambda issue: issue.severity_rank)
+
+
+@traced(name="triage_issues", kind="chain")
+def triage_issues(
+    issues: list[SonarIssue],
+    is_processed: Callable[[str], bool],
+) -> list[SonarIssue]:
+    """Filter out already-processed issues and sort remaining by severity."""
+    unprocessed = [issue for issue in issues if not is_processed(issue.key)]
+    return sort_issues_by_severity(unprocessed)
 
 
 @traced(name="sonar_fetch_issues", kind="retriever")
@@ -50,4 +85,4 @@ def fetch_open_python_issues(project_key: str, limit: int = 50) -> list[SonarIss
                 severity=item.get("severity", "UNKNOWN"),
             )
         )
-    return issues
+    return sort_issues_by_severity(issues)
