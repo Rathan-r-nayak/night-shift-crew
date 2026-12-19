@@ -58,10 +58,15 @@ def configure_logging(log_path: Path) -> None:
             dt = datetime.fromtimestamp(record.created, tz=IST)
             return dt.strftime(datefmt or "%Y-%m-%d %H:%M:%S IST")
 
-    formatter = ISTFormatter("%(asctime)s [%(levelname)s] %(message)s")
+    formatter = ISTFormatter(
+        "%(asctime)s | %(levelname)s | %(filename)s:%(lineno)d | %(message)s"
+    )
     root = logging.getLogger()
     root.setLevel(logging.INFO)
     root.handlers.clear()
+
+    for noisy_logger in ("httpx", "httpcore", "urllib3"):
+        logging.getLogger(noisy_logger).setLevel(logging.WARNING)
 
     stream_handler = logging.StreamHandler(sys.stdout)
     stream_handler.setFormatter(formatter)
