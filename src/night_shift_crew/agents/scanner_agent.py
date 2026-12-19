@@ -65,7 +65,7 @@ def fetch_open_python_issues(project_key: str, limit: int = 50) -> list[SonarIss
         "ps": min(limit, 100),
     }
     transport = httpx.HTTPTransport(local_address="0.0.0.0", retries=3)
-    with httpx.Client(transport=transport, timeout=20.0) as client:
+    with httpx.Client(timeout=30.0, transport=transport) as client:
         resp = client.get(SONAR_API, params=params)
         resp.raise_for_status()
         raw_issues = resp.json().get("issues", [])

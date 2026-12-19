@@ -9,7 +9,7 @@ when ``--direct-tirion`` is requested.
 from pathlib import Path
 import shutil
 import subprocess
-
+import time
 from omega_client import traced
 
 from night_shift_crew.agents.scanner_agent import SonarIssue
@@ -129,7 +129,8 @@ def run_tirion_fix(
     else:
         print(f"\n$ tirion --prompt <{issue.rule} @ {issue.file_path}:{issue.line}>")
 
-    return subprocess.run(
+    started = time.monotonic()
+    res = subprocess.run(
         safe_cmd,
         cwd=run_cwd,
         shell=False,
@@ -137,3 +138,10 @@ def run_tirion_fix(
         capture_output=False,  # Streams live to terminal
         timeout=timeout,
     )
+    elapsed = time.monotonic() - started
+
+    # omega subagent run enforces its own 120s cap and exits with code 1
+    if use_omega and res.returncode != 0 and elapsed >= 118.0:
+        raise subprocess.TimeoutExpired(cmd=safe_cmd, timeout=int(elapsed))
+
+    return res

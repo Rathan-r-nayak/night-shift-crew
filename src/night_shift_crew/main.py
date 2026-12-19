@@ -126,9 +126,10 @@ def process_issue(
                     previous_error=previous_error,
                     direct_tirion=direct_tirion,
                 )
-            except subprocess.TimeoutExpired:
+            except subprocess.TimeoutExpired as exc:
                 status = "TIMED_OUT"
-                previous_error = "Tirion timed out after 180s"
+                timeout_sec = int(exc.timeout) if exc.timeout else 180
+                previous_error = f"Tirion timed out after {timeout_sec}s"
                 break
 
             if tirion_res.returncode != 0:
@@ -183,6 +184,7 @@ def process_issue(
     except Exception as exc:
         logger.warning("ROLLBACK (%s): %s", status, exc)
         rollback_branch(repo, base_branch, issue.branch_name)
+        
 
     error_summary = ""
     if status == "GUARDRAIL_REJECTED":

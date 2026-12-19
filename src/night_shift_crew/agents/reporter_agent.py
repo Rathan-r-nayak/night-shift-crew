@@ -139,7 +139,11 @@ def write_morning_report(
     else:
         for r in diff_records:
             runner = r.get("test_runner") or "test suite"
-            branch_label = f"[PR]({r['pr_url']})" if r.get("pr_url") else f"`{r['branch']}`"
+            branch_label = (
+                            f'<a href="{r["pr_url"]}">PR</a>'
+                            if r.get("pr_url")
+                            else f"<code>{r['branch']}</code>"
+                        )
             lines.extend(
                 [
                     "<details>",
