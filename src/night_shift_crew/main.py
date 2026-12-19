@@ -170,7 +170,12 @@ def process_issue(
                 # Gate 3: Capture unified diff before committing
                 diff_text = capture_diff(repo, base_ref=base_branch)
                 pr_url = commit_and_publish(
-                    repo, issue, has_uncommitted=uncommitted, push=push, create_pr=create_pr
+                    repo,
+                    issue,
+                    has_uncommitted=uncommitted,
+                    push=push,
+                    create_pr=create_pr,
+                    test_runner=test_runner,
                 )
                 run_cmd(["git", "checkout", base_branch], cwd=repo, check=True)
                 status = "FIXED"

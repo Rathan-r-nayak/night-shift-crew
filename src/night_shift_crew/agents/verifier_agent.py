@@ -198,6 +198,7 @@ def commit_and_publish(
     has_uncommitted: bool,
     push: bool = False,
     create_pr: bool = False,
+    test_runner: str = "",
 ) -> str:
     if has_uncommitted:
         run_cmd(["git", "add", "-A"], cwd=repo, check=True)
@@ -211,17 +212,27 @@ def commit_and_publish(
     if push:
         run_cmd(["git", "push", "-u", "origin", issue.branch_name], cwd=repo, check=True)
         if create_pr:
+            runner_label = f"`{test_runner}`" if test_runner else "configured test suite"
+            pr_body = (
+                "Automated fix by **Night Shift Crew**.\n\n"
+                "### SonarQube Issue\n"
+                f"- **Rule:** `{issue.rule}`\n"
+                f"- **Severity:** `{issue.severity}`\n"
+                f"- **Location:** `{issue.file_path}:{issue.line}`\n"
+                f"- **Message:** {issue.message}\n\n"
+                "### 3-Gate Verification Passed\n"
+                "- **Gate 1 — Blast-Radius & Anti-Cheat Diff Guard:** "
+                "`0` out-of-scope files, no `# NOSONAR` / `# noqa` suppressions\n"
+                f"- **Gate 2 — Test Suite Passed:** {runner_label}\n"
+                "- **Gate 3 — Diff Capture:** Unified diff captured for `reports/morning_report.md`\n\n"
+                "### Safety\n"
+                f"- Isolated branch (`{issue.branch_name}`) — base branch untouched."
+            )
             pr_res = run_cmd(
                 [
                     "gh", "pr", "create",
                     "--title", f"fix({issue.file_path}): resolve SonarQube {issue.rule}",
-                    "--body", (
-                        f"Automated fix by **Night Shift Crew**.\n\n"
-                        f"- **Rule:** `{issue.rule}`\n"
-                        f"- **Location:** `{issue.file_path}:{issue.line}`\n"
-                        f"- **Issue:** {issue.message}\n"
-                        f"- **Verification:** Passed Gate 1 guardrails and Gate 2 test suite."
-                    ),
+                    "--body", pr_body,
                 ],
                 cwd=repo,
                 check=False,

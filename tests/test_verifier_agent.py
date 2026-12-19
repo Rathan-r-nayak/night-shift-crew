@@ -6,9 +6,11 @@ import subprocess
 
 import pytest
 
+from night_shift_crew.agents.scanner_agent import SonarIssue
 from night_shift_crew.agents.verifier_agent import (
     capture_diff,
     check_diff_guardrails,
+    commit_and_publish,
     validate_branch_name,
 )
 
@@ -144,3 +146,60 @@ def test_guardrails_passes_clean_edit_and_captures_diff(tmp_path: Path) -> None:
     assert reason == ""
     assert "-item_1 = 1" in diff
     assert "+item_1 = 999" in diff
+
+
+def test_commit_and_publish_formats_pr_body_with_three_gate_summary(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[list[str]] = []
+
+    def fake_run_cmd(
+        cmd: list[str],
+        cwd: Path,
+        check: bool = False,
+        capture: bool = True,
+        timeout: int | None = None,
+    ) -> subprocess.CompletedProcess:
+        calls.append(cmd)
+        if cmd[:3] == ["gh", "pr", "create"]:
+            return subprocess.CompletedProcess(
+                args=cmd,
+                returncode=0,
+                stdout="https://github.com/org/repo/pull/42\n",
+                stderr="",
+            )
+        return subprocess.CompletedProcess(args=cmd, returncode=0, stdout="", stderr="")
+
+    monkeypatch.setattr("night_shift_crew.agents.verifier_agent.run_cmd", fake_run_cmd)
+
+    issue = SonarIssue(
+        key="k_pr_12345678",
+        file_path="pkg/parser.py",
+        line=88,
+        rule="python:S5779",
+        message="Avoid bare except clause.",
+        severity="CRITICAL",
+    )
+
+    pr_url = commit_and_publish(
+        repo=tmp_path,
+        issue=issue,
+        has_uncommitted=False,
+        push=True,
+        create_pr=True,
+        test_runner="python -m unittest",
+    )
+
+    assert pr_url == "https://github.com/org/repo/pull/42"
+    pr_cmd = next(cmd for cmd in calls if cmd[:3] == ["gh", "pr", "create"])
+    body = pr_cmd[pr_cmd.index("--body") + 1]
+
+    assert "`python:S5779`" in body
+    assert "`CRITICAL`" in body
+    assert "`pkg/parser.py:88`" in body
+    assert "Avoid bare except clause." in body
+    assert "Gate 1" in body
+    assert "# NOSONAR" in body and "# noqa" in body
+    assert "Gate 2" in body and "`python -m unittest`" in body
+    assert "Gate 3" in body and "reports/morning_report.md" in body
+    assert issue.branch_name in body
