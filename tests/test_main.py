@@ -1,6 +1,7 @@
 """Unit tests for main CLI helpers and run-ID resolution."""
 
 import importlib
+import json
 import logging
 from pathlib import Path
 import subprocess
@@ -9,7 +10,8 @@ import sys
 import pytest
 
 from night_shift_crew.agents.scanner_agent import SonarIssue
-from night_shift_crew.state import IssueRecord
+from night_shift_crew.agents.verifier_agent import recover_and_prepare_repo
+from night_shift_crew.state import IssueRecord, StateStore
 
 main_mod = importlib.import_module("night_shift_crew.main")
 
@@ -79,7 +81,7 @@ def _setup_polling_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, args: li
     monkeypatch.setattr(sys, "argv", ["night-shift-crew", "--target", str(target), *args])
     monkeypatch.setattr(main_mod, "load_dotenv", lambda: None)
     monkeypatch.setattr(main_mod, "configure_logging", lambda _path: None)
-    monkeypatch.setattr(main_mod, "recover_and_prepare_repo", lambda _repo, branch: branch)
+    monkeypatch.setattr(main_mod, "recover_and_prepare_repo", lambda _repo, branch, **_kw: branch)
     monkeypatch.setattr(main_mod, "send_slack_summary", lambda *a, **kw: False)
     monkeypatch.setattr(main_mod, "write_morning_report", lambda *a, **kw: None)
 
@@ -388,3 +390,342 @@ def test_main_cleans_up_active_pid_file_when_shift_completes(
 
     assert not (state_dir / "active_run.txt").exists()
     assert not pid_file.exists()
+
+
+def test_resume_reuses_run_id_logs_banner_skips_fixed_and_filters_report(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    run_id = "20261220_190000"
+    _setup_polling_env(
+        tmp_path,
+        monkeypatch,
+        ["--resume", run_id, "--max-hours", "0.05", "--poll-interval", "0", "--max-issues", "5"],
+    )
+    state_dir = tmp_path / "state"
+    state_dir.mkdir()
+    (state_dir / "active_pid.txt").write_text("55555\n", encoding="utf-8")
+    (state_dir / "last_config.json").write_text(
+        json.dumps({"target": str(tmp_path / "target"), "project": "demo"}),
+        encoding="utf-8",
+    )
+
+    store = StateStore(state_dir / "night_shift_state.json")
+    store.record(
+        IssueRecord(
+            key="k_done",
+            rule="python:S100",
+            file_path="a.py",
+            line=1,
+            status="FIXED",
+            branch="night-shift/python-S100-k_done",
+            attempts=1,
+            duration_sec=1.0,
+            last_run_id=run_id,
+        )
+    )
+    store.record(
+        IssueRecord(
+            key="k_other",
+            rule="python:S200",
+            file_path="old.py",
+            line=2,
+            status="FIXED",
+            branch="night-shift/python-S200-k_other",
+            attempts=1,
+            duration_sec=1.0,
+            last_run_id="20261219_000000",
+        )
+    )
+
+    done_issue = SonarIssue("k_done", "a.py", 1, "python:S100", "already fixed", "MAJOR")
+    new_issue = SonarIssue("k_new", "b.py", 2, "python:S300", "new fix", "MAJOR")
+    recover_flags: list[bool] = []
+    processed_keys: list[tuple[str, str]] = []
+    report_calls: list[tuple[Path, list[str], str]] = []
+
+    monkeypatch.setattr(
+        main_mod,
+        "recover_and_prepare_repo",
+        lambda _repo, branch, force_clean=False: (recover_flags.append(force_clean), branch)[1],
+    )
+    monkeypatch.setattr(main_mod, "fetch_open_python_issues", lambda *_a, **_kw: [done_issue, new_issue])
+
+    def fake_process(**kwargs) -> IssueRecord:
+        issue: SonarIssue = kwargs["issue"]
+        processed_keys.append((issue.key, kwargs.get("run_id", "")))
+        return IssueRecord(
+            key=issue.key,
+            rule=issue.rule,
+            file_path=issue.file_path,
+            line=issue.line,
+            status="FIXED",
+            branch=issue.branch_name,
+            attempts=1,
+            duration_sec=1.0,
+            last_run_id=kwargs.get("run_id", ""),
+        )
+
+    def fake_write_report(records: list[dict], path: Path, _project: str, run_id: str = "", **_kw) -> None:
+        report_calls.append((path, [r["key"] for r in records], run_id))
+
+    monkeypatch.setattr(main_mod, "process_issue", fake_process)
+    monkeypatch.setattr(main_mod, "write_morning_report", fake_write_report)
+
+    with caplog.at_level(logging.INFO, logger=main_mod.__name__):
+        main_mod.main()
+
+    assert recover_flags == [True]
+    assert processed_keys == [("k_new", run_id)]
+    assert any(
+        f"=== RESUMING RUN {run_id} (skipping 2 already-processed issues) ===" in r.getMessage()
+        for r in caplog.records
+    )
+
+    # Snapshot contains pre-crash + post-resume issues for this run only
+    snapshot = json.loads((tmp_path / "runs" / run_id / "state_snapshot.json").read_text(encoding="utf-8"))
+    assert sorted(snapshot.keys()) == ["k_done", "k_new"]
+    assert snapshot["k_new"]["last_run_id"] == run_id
+
+    # Config copied into run dir
+    assert (tmp_path / "runs" / run_id / "config.json").exists()
+
+    # Morning report generated once at completion (2 paths), filtered to run_id
+    assert len(report_calls) == 2
+    for _path, keys, rid in report_calls:
+        assert sorted(keys) == ["k_done", "k_new"]
+        assert rid == run_id
+
+    assert not (state_dir / "active_run.txt").exists()
+    assert not (state_dir / "active_pid.txt").exists()
+
+
+def test_per_issue_checkpoint_persists_snapshot_on_interrupt(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _setup_polling_env(
+        tmp_path,
+        monkeypatch,
+        ["--run-id", "20261220_200000", "--max-hours", "0.05", "--poll-interval", "0", "--max-issues", "5"],
+    )
+    first = SonarIssue("k_first", "a.py", 1, "python:S100", "first", "BLOCKER")
+    second = SonarIssue("k_second", "b.py", 2, "python:S200", "second", "MAJOR")
+    report_called = False
+
+    monkeypatch.setattr(main_mod, "fetch_open_python_issues", lambda *_a, **_kw: [first, second])
+
+    def fake_process(**kwargs) -> IssueRecord:
+        issue: SonarIssue = kwargs["issue"]
+        if issue.key == "k_second":
+            raise KeyboardInterrupt("simulated SIGKILL/interrupt")
+        return IssueRecord(
+            key=issue.key,
+            rule=issue.rule,
+            file_path=issue.file_path,
+            line=issue.line,
+            status="FIXED",
+            branch=issue.branch_name,
+            attempts=1,
+            duration_sec=1.0,
+        )
+
+    def fake_write_report(*_a, **_kw) -> None:
+        nonlocal report_called
+        report_called = True
+
+    monkeypatch.setattr(main_mod, "process_issue", fake_process)
+    monkeypatch.setattr(main_mod, "write_morning_report", fake_write_report)
+
+    with pytest.raises(KeyboardInterrupt):
+        main_mod.main()
+
+    snapshot_path = tmp_path / "runs" / "20261220_200000" / "state_snapshot.json"
+    assert snapshot_path.exists()
+    snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))
+    assert list(snapshot.keys()) == ["k_first"]
+    assert snapshot["k_first"]["last_run_id"] == "20261220_200000"
+    assert report_called is False
+
+
+def test_recover_and_prepare_repo_force_clean_resets_dirty_base_branch(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[list[str]] = []
+
+    def fake_run_cmd(cmd: list[str], cwd: Path, check: bool = False, **_kw):
+        calls.append(cmd)
+        if cmd[:3] == ["git", "rev-parse", "--abbrev-ref"]:
+            return subprocess.CompletedProcess(cmd, 0, "master\n", "")
+        if cmd[:3] == ["git", "status", "--porcelain"]:
+            return subprocess.CompletedProcess(cmd, 0, " M app.py\n", "")
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    monkeypatch.setattr("night_shift_crew.agents.verifier_agent.run_cmd", fake_run_cmd)
+
+    assert recover_and_prepare_repo(tmp_path, "master", force_clean=True) == "master"
+    assert ["git", "reset", "--hard"] in calls
+    assert ["git", "clean", "-fd"] in calls
+    assert ["git", "checkout", "master"] in calls
+
+
+def test_resume_skips_failed_issue_from_same_run_but_retries_older_failure(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    run_id = "20261220_213000"
+    _setup_polling_env(
+        tmp_path,
+        monkeypatch,
+        ["--resume", run_id, "--max-hours", "0.05", "--poll-interval", "0", "--max-issues", "5"],
+    )
+    state_dir = tmp_path / "state"
+    state_dir.mkdir()
+    store = StateStore(state_dir / "night_shift_state.json")
+    store.record(
+        IssueRecord(
+            key="k_fixed_old",
+            rule="python:S100",
+            file_path="a.py",
+            line=1,
+            status="FIXED",
+            branch="night-shift/python-S100-k_fixed_old",
+            attempts=1,
+            duration_sec=1.0,
+            last_run_id="20261219_000000",
+        )
+    )
+    store.record(
+        IssueRecord(
+            key="k_failed_same",
+            rule="python:S200",
+            file_path="b.py",
+            line=2,
+            status="FAILED",
+            branch="night-shift/python-S200-k_failed_same",
+            attempts=2,
+            duration_sec=5.0,
+            last_run_id=run_id,
+        )
+    )
+    store.record(
+        IssueRecord(
+            key="k_failed_old",
+            rule="python:S300",
+            file_path="c.py",
+            line=3,
+            status="FAILED",
+            branch="night-shift/python-S300-k_failed_old",
+            attempts=2,
+            duration_sec=5.0,
+            last_run_id="20261219_000000",
+        )
+    )
+
+    issues = [
+        SonarIssue("k_fixed_old", "a.py", 1, "python:S100", "fixed old", "MAJOR"),
+        SonarIssue("k_failed_same", "b.py", 2, "python:S200", "failed same", "MAJOR"),
+        SonarIssue("k_failed_old", "c.py", 3, "python:S300", "failed old", "MAJOR"),
+    ]
+    processed_keys: list[str] = []
+
+    monkeypatch.setattr(main_mod, "fetch_open_python_issues", lambda *_a, **_kw: issues)
+
+    def fake_process(**kwargs) -> IssueRecord:
+        issue: SonarIssue = kwargs["issue"]
+        processed_keys.append(issue.key)
+        return IssueRecord(
+            key=issue.key,
+            rule=issue.rule,
+            file_path=issue.file_path,
+            line=issue.line,
+            status="FIXED",
+            branch=issue.branch_name,
+            attempts=1,
+            duration_sec=1.0,
+            last_run_id=kwargs.get("run_id", ""),
+        )
+
+    monkeypatch.setattr(main_mod, "process_issue", fake_process)
+
+    with caplog.at_level(logging.INFO, logger=main_mod.__name__):
+        main_mod.main()
+
+    # k_fixed_old (FIXED) and k_failed_same (same run_id) skipped; k_failed_old retried
+    assert processed_keys == ["k_failed_old"]
+    assert any(
+        f"=== RESUMING RUN {run_id} (skipping 2 already-processed issues) ===" in r.getMessage()
+        for r in caplog.records
+    )
+
+
+def test_new_run_retries_previously_failed_issue(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _setup_polling_env(
+        tmp_path,
+        monkeypatch,
+        ["--max-hours", "0.05", "--poll-interval", "0", "--max-issues", "5"],
+    )
+    state_dir = tmp_path / "state"
+    state_dir.mkdir()
+    store = StateStore(state_dir / "night_shift_state.json")
+    store.record(
+        IssueRecord(
+            key="k_failed_prev",
+            rule="python:S200",
+            file_path="b.py",
+            line=2,
+            status="FAILED",
+            branch="night-shift/python-S200-k_failed_prev",
+            attempts=2,
+            duration_sec=5.0,
+            last_run_id="20261219_000000",
+        )
+    )
+    store.record(
+        IssueRecord(
+            key="k_fixed_prev",
+            rule="python:S100",
+            file_path="a.py",
+            line=1,
+            status="FIXED",
+            branch="night-shift/python-S100-k_fixed_prev",
+            attempts=1,
+            duration_sec=1.0,
+            last_run_id="20261219_000000",
+        )
+    )
+
+    issues = [
+        SonarIssue("k_failed_prev", "b.py", 2, "python:S200", "retry me", "MAJOR"),
+        SonarIssue("k_fixed_prev", "a.py", 1, "python:S100", "skip me", "MAJOR"),
+    ]
+    processed_keys: list[str] = []
+
+    monkeypatch.setattr(main_mod, "fetch_open_python_issues", lambda *_a, **_kw: issues)
+
+    def fake_process(**kwargs) -> IssueRecord:
+        issue: SonarIssue = kwargs["issue"]
+        processed_keys.append(issue.key)
+        return IssueRecord(
+            key=issue.key,
+            rule=issue.rule,
+            file_path=issue.file_path,
+            line=issue.line,
+            status="FIXED",
+            branch=issue.branch_name,
+            attempts=1,
+            duration_sec=1.0,
+            last_run_id=kwargs.get("run_id", ""),
+        )
+
+    monkeypatch.setattr(main_mod, "process_issue", fake_process)
+
+    main_mod.main()
+
+    assert processed_keys == ["k_failed_prev"]

@@ -27,6 +27,7 @@ class IssueRecord:
     input_tokens: int = 0
     output_tokens: int = 0
     tool_calls: int = 0
+    last_run_id: str = ""
 
 
 class StateStore:
@@ -46,21 +47,37 @@ class StateStore:
             record.setdefault("input_tokens", 0)
             record.setdefault("output_tokens", 0)
             record.setdefault("tool_calls", 0)
+            record.setdefault("last_run_id", "")
         return data
 
-    def _save(self) -> None:
-        tmp = self.path.with_name(f"{self.path.name}.tmp")
-        payload = json.dumps(self._records, indent=2)
+    def _write_atomic(self, target: Path, data: dict[str, dict]) -> None:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        tmp = target.with_name(f"{target.name}.tmp")
+        payload = json.dumps(data, indent=2)
         try:
             with tmp.open("w", encoding="utf-8") as f:
                 f.write(payload)
                 f.flush()
                 os.fsync(f.fileno())
-            os.replace(tmp, self.path)
+            os.replace(tmp, target)
         except BaseException:
             if tmp.exists():
                 tmp.unlink(missing_ok=True)
             raise
+
+    def _save(self) -> None:
+        self._write_atomic(self.path, self._records)
+
+    def write_snapshot(self, path: Path, run_id: str | None = None) -> None:
+        if run_id is not None:
+            data = {
+                key: rec
+                for key, rec in self._records.items()
+                if rec.get("last_run_id") == run_id
+            }
+        else:
+            data = self._records
+        self._write_atomic(path, data)
 
     def is_processed(self, key: str) -> bool:
         rec = self._records.get(key)

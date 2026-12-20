@@ -70,7 +70,12 @@ def run_cmd(
     )
 
 
-def recover_and_prepare_repo(repo: Path, base_branch: str) -> str:
+def recover_and_prepare_repo(
+    repo: Path,
+    base_branch: str,
+    *,
+    force_clean: bool = False,
+) -> str:
     safe_base = validate_branch_name(base_branch)
     current = run_cmd(
         ["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=repo, check=True
@@ -84,6 +89,16 @@ def recover_and_prepare_repo(repo: Path, base_branch: str) -> str:
         run_cmd(["git", "clean", "-fd"], cwd=repo)
         run_cmd(["git", "checkout", safe_base], cwd=repo, check=True)
         run_cmd(["git", "branch", "-D", validate_branch_name(current)], cwd=repo)
+        return safe_base
+
+    if force_clean:
+        if status or current != safe_base:
+            print(
+                f"CRASH RECOVERY: Resetting '{current}' and switching to '{safe_base}'..."
+            )
+        run_cmd(["git", "reset", "--hard"], cwd=repo)
+        run_cmd(["git", "clean", "-fd"], cwd=repo)
+        run_cmd(["git", "checkout", safe_base], cwd=repo, check=True)
         return safe_base
 
     if status:

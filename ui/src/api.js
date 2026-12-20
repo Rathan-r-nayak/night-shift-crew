@@ -43,6 +43,12 @@ export function startShift(payload) {
   })
 }
 
+export function resumeShift(runId) {
+  return request(`/api/runs/${encodeURIComponent(runId)}/resume`, {
+    method: 'POST',
+  })
+}
+
 export function stopShift() {
   return request('/api/runs/stop', {
     method: 'POST',

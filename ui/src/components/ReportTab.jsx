@@ -3,7 +3,7 @@ import remarkGfm from 'remark-gfm'
 import rehypeRaw from 'rehype-raw'
 import { FileText } from 'lucide-react'
 
-export default function ReportTab({ markdown }) {
+export default function ReportTab({ markdown, isActive = false }) {
   return (
     <div className="panel-card report-card">
       <div className="panel-header">
@@ -20,7 +20,9 @@ export default function ReportTab({ markdown }) {
         </article>
       ) : (
         <div className="empty-state">
-          No morning report has been generated for this run yet.
+          {isActive
+            ? 'Morning report will be generated when this shift completes.'
+            : 'This shift was interrupted before completion. Click Resume Shift to continue from the last saved checkpoint.'}
         </div>
       )}
     </div>

@@ -154,6 +154,7 @@ def test_list_runs_sorted_newest_first_with_summaries(
                     "input_tokens": 100000,
                     "output_tokens": 2000,
                     "tool_calls": 3,
+                    "last_run_id": "20261220_160000",
                 }
             }
         ),
@@ -271,13 +272,22 @@ def test_get_run_only_falls_back_to_global_state_when_active(
     (state_dir / "night_shift_state.json").write_text(
         json.dumps(
             {
+                "k_other_run": {
+                    "key": "k_other_run",
+                    "status": "FIXED",
+                    "input_tokens": 999999,
+                    "output_tokens": 9999,
+                    "tool_calls": 9,
+                    "last_run_id": "20261219_010000",
+                },
                 "k_live": {
                     "key": "k_live",
                     "status": "FIXED",
                     "input_tokens": 100000,
                     "output_tokens": 5000,
                     "tool_calls": 3,
-                }
+                    "last_run_id": "20261220_170000",
+                },
             }
         ),
         encoding="utf-8",
@@ -321,7 +331,8 @@ def test_get_run_only_falls_back_to_global_state_when_active(
     assert active_body["is_active"] is True
     assert len(active_body["issues"]) == 1
     assert active_body["issues"][0]["key"] == "k_live"
-    assert active_body["report_markdown"] == "# Live Report\n"
+    assert active_body["report_markdown"] == ""
+    assert active_body["has_report"] is False
     assert active_body["kpis"]["fixed"] == 1
 
 
@@ -387,11 +398,84 @@ def test_start_run_spawns_detached_process_and_conflicts_if_running(
     assert "--push" in cmd
     assert "--pr" not in cmd
     assert (tmp_path / "state" / "active_pid.txt").read_text(encoding="utf-8") == "7777"
+    saved_config = json.loads((tmp_path / "state" / "last_config.json").read_text(encoding="utf-8"))
+    assert saved_config["project"] == "org_TextBlob"
+    assert saved_config["push"] is True
+    assert saved_config["pr"] is False
 
     # Now pretend PID 7777 is alive -> start must return 409
     monkeypatch.setattr("night_shift_crew.api.os.kill", lambda pid, sig: None)
     conflict = client.post("/api/runs/start", json=payload)
     assert conflict.status_code == 409
+
+
+def test_resume_run_loads_config_spawns_resume_and_handles_conflicts_and_missing(
+    tmp_path: Path,
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    run_id = "20261220_190500"
+    run_dir = tmp_path / "runs" / run_id
+    run_dir.mkdir(parents=True)
+
+    # Missing run dir -> 404
+    assert client.post("/api/runs/20261220_000000/resume").status_code == 404
+    # Missing both run config and state/last_config.json -> 404
+    assert client.post(f"/api/runs/{run_id}/resume").status_code == 404
+
+    state_dir = tmp_path / "state"
+    state_dir.mkdir()
+    fallback_cfg = {
+        "target": "../markdown",
+        "project": "org_markdown",
+        "base_branch": "master",
+        "test_cmd": "uv run python -m unittest",
+        "max_issues": 50,
+        "max_hours": 2.0,
+        "poll_interval": 60,
+        "retries": 2,
+        "push": True,
+        "pr": True,
+        "inhibit_sleep": True,
+    }
+    (state_dir / "last_config.json").write_text(json.dumps(fallback_cfg), encoding="utf-8")
+
+    captured: dict[str, object] = {}
+
+    def fake_popen(cmd: list[str], **kwargs):
+        captured["cmd"] = cmd
+        captured["kwargs"] = kwargs
+        return SimpleNamespace(pid=8888, poll=lambda: None)
+
+    monkeypatch.setattr("night_shift_crew.api.subprocess.Popen", fake_popen)
+    monkeypatch.setattr(
+        "night_shift_crew.api.shutil.which",
+        lambda name: "/usr/bin/systemd-inhibit" if name == "systemd-inhibit" else None,
+    )
+
+    resp = client.post(f"/api/runs/{run_id}/resume")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["started"] is True
+    assert body["resumed"] is True
+    assert body["run_id"] == run_id
+    assert body["pid"] == 8888
+    assert captured["kwargs"]["start_new_session"] is True
+    cmd = captured["cmd"]
+    assert cmd[:4] == [
+        "systemd-inhibit",
+        "--what=idle:sleep",
+        "--who=night-shift-crew",
+        "--why=unattended-run",
+    ]
+    assert "--resume" in cmd
+    assert cmd[cmd.index("--resume") + 1] == run_id
+    assert (state_dir / "active_pid.txt").read_text(encoding="utf-8") == "8888"
+    assert (run_dir / "config.json").exists()
+
+    # Active PID -> 409 Conflict
+    monkeypatch.setattr("night_shift_crew.api.os.kill", lambda pid, sig: None)
+    assert client.post(f"/api/runs/{run_id}/resume").status_code == 409
 
 
 def test_stop_run_sends_sigterm_and_cleans_pid_file(

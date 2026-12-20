@@ -71,6 +71,64 @@ def _live_state_file() -> Path:
     return _state_dir() / "night_shift_state.json"
 
 
+def _last_config_file() -> Path:
+    return _state_dir() / "last_config.json"
+
+
+def _build_shift_command(
+    payload: StartRunRequest,
+    *,
+    resume_run_id: str | None = None,
+) -> list[str]:
+    cmd: list[str] = []
+    if payload.inhibit_sleep and shutil.which("systemd-inhibit") is not None:
+        cmd.extend(
+            [
+                "systemd-inhibit",
+                "--what=idle:sleep",
+                "--who=night-shift-crew",
+                "--why=unattended-run",
+            ]
+        )
+    cmd.extend(
+        [
+            "uv",
+            "run",
+            "python",
+            "-m",
+            "night_shift_crew.main",
+            "--target",
+            payload.target,
+            "--project",
+            payload.project,
+            "--base-branch",
+            payload.base_branch,
+            "--test-cmd",
+            payload.test_cmd,
+            "--max-issues",
+            str(payload.max_issues),
+            "--max-hours",
+            str(payload.max_hours),
+            "--poll-interval",
+            str(payload.poll_interval),
+            "--retries",
+            str(payload.retries),
+        ]
+    )
+    if resume_run_id is not None:
+        cmd.extend(["--resume", resume_run_id])
+    if payload.push:
+        cmd.append("--push")
+    if payload.pr:
+        cmd.append("--pr")
+    return cmd
+
+
+def _save_json_file(path: Path, data: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+
 def _read_active_run_id() -> str | None:
     path = _active_run_file()
     if not path.exists():
@@ -166,6 +224,7 @@ def _load_state_records(path: Path) -> list[dict[str, Any]]:
         rec.setdefault("input_tokens", 0)
         rec.setdefault("output_tokens", 0)
         rec.setdefault("tool_calls", 0)
+        rec.setdefault("last_run_id", "")
         records.append(rec)
     return records
 
@@ -236,7 +295,11 @@ def list_runs() -> list[dict[str, Any]]:
         if snapshot_path.exists():
             issues = _load_state_records(snapshot_path)
         elif is_active:
-            issues = _load_state_records(live_state)
+            issues = [
+                rec
+                for rec in _load_state_records(live_state)
+                if rec.get("last_run_id") == run_id
+            ]
         else:
             issues = []
         entries.append(
@@ -260,22 +323,19 @@ def get_run(run_id: str) -> dict[str, Any]:
     is_active = running and run_dir.name == active_run_id
 
     snapshot_path = run_dir / "state_snapshot.json"
-    if snapshot_path.exists() and not is_active:
+    if snapshot_path.exists():
         issues = _load_state_records(snapshot_path)
     elif is_active:
-        issues = _load_state_records(_live_state_file())
-        if not issues and snapshot_path.exists():
-            issues = _load_state_records(snapshot_path)
+        issues = [
+            rec
+            for rec in _load_state_records(_live_state_file())
+            if rec.get("last_run_id") == run_dir.name
+        ]
     else:
         issues = []
 
     report_path = run_dir / "morning_report.md"
-    if report_path.exists():
-        report_markdown = report_path.read_text(encoding="utf-8")
-    elif is_active and (_reports_dir() / "morning_report.md").exists():
-        report_markdown = (_reports_dir() / "morning_report.md").read_text(encoding="utf-8")
-    else:
-        report_markdown = ""
+    report_markdown = report_path.read_text(encoding="utf-8") if report_path.exists() else ""
 
     trace_path = run_dir / "omega_trace.json"
     omega_trace: Any = []
@@ -288,6 +348,7 @@ def get_run(run_id: str) -> dict[str, Any]:
     return {
         "run_id": run_dir.name,
         "is_active": is_active,
+        "has_report": report_path.exists(),
         "issues": issues,
         "kpis": _compute_kpis(issues),
         "report_markdown": report_markdown,
@@ -320,45 +381,8 @@ def start_run(payload: StartRunRequest) -> dict[str, Any]:
             detail=f"A Night Shift Crew run is already active (pid={existing_pid}).",
         )
 
-    cmd: list[str] = []
-    if payload.inhibit_sleep and shutil.which("systemd-inhibit") is not None:
-        cmd.extend(
-            [
-                "systemd-inhibit",
-                "--what=idle:sleep",
-                "--who=night-shift-crew",
-                "--why=unattended-run",
-            ]
-        )
-    cmd.extend(
-        [
-            "uv",
-            "run",
-            "python",
-            "-m",
-            "night_shift_crew.main",
-            "--target",
-            payload.target,
-            "--project",
-            payload.project,
-            "--base-branch",
-            payload.base_branch,
-            "--test-cmd",
-            payload.test_cmd,
-            "--max-issues",
-            str(payload.max_issues),
-            "--max-hours",
-            str(payload.max_hours),
-            "--poll-interval",
-            str(payload.poll_interval),
-            "--retries",
-            str(payload.retries),
-        ]
-    )
-    if payload.push:
-        cmd.append("--push")
-    if payload.pr:
-        cmd.append("--pr")
+    _save_json_file(_last_config_file(), payload.model_dump())
+    cmd = _build_shift_command(payload)
 
     global _active_proc
     proc = subprocess.Popen(cmd, start_new_session=True)
@@ -367,6 +391,53 @@ def start_run(payload: StartRunRequest) -> dict[str, Any]:
     pid_file.write_text(str(proc.pid), encoding="utf-8")
     return {
         "started": True,
+        "pid": proc.pid,
+        "command": cmd,
+    }
+
+
+@app.post("/api/runs/{run_id}/resume")
+def resume_run(run_id: str) -> dict[str, Any]:
+    run_dir = _resolve_run_dir(run_id)
+    safe_run_id = run_dir.name
+    pid_file = _active_pid_file()
+    existing_pid = _read_pid_if_alive(pid_file)
+    if existing_pid is not None:
+        raise HTTPException(
+            status_code=409,
+            detail=f"A Night Shift Crew run is already active (pid={existing_pid}).",
+        )
+
+    run_config_path = run_dir / "config.json"
+    config_path = run_config_path if run_config_path.exists() else _last_config_file()
+    if not config_path.exists():
+        raise HTTPException(
+            status_code=404,
+            detail=f"No saved config found for run '{safe_run_id}' or state/last_config.json.",
+        )
+
+    try:
+        raw_config = json.loads(config_path.read_text(encoding="utf-8"))
+        payload = StartRunRequest.model_validate(raw_config)
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid saved config in {config_path.name}: {exc}",
+        ) from exc
+
+    if not run_config_path.exists():
+        _save_json_file(run_config_path, payload.model_dump())
+    cmd = _build_shift_command(payload, resume_run_id=safe_run_id)
+
+    global _active_proc
+    proc = subprocess.Popen(cmd, start_new_session=True)
+    _active_proc = proc
+    pid_file.parent.mkdir(parents=True, exist_ok=True)
+    pid_file.write_text(str(proc.pid), encoding="utf-8")
+    return {
+        "started": True,
+        "resumed": True,
+        "run_id": safe_run_id,
         "pid": proc.pid,
         "command": cmd,
     }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Play,
+  RotateCcw,
   Square,
   LayoutDashboard,
   Terminal,
@@ -15,6 +16,7 @@ import {
   fetchRun,
   fetchRunLogs,
   startShift,
+  resumeShift,
   stopShift,
 } from './api.js'
 import OverviewTab from './components/OverviewTab.jsx'
@@ -32,6 +34,7 @@ export default function App() {
   const [modalOpen, setModalOpen] = useState(false)
   const [apiError, setApiError] = useState('')
   const [stopping, setStopping] = useState(false)
+  const [resuming, setResuming] = useState(false)
   const selectedRunIdRef = useRef(selectedRunId)
 
   useEffect(() => {
@@ -85,7 +88,16 @@ export default function App() {
     const timer = setInterval(() => {
       refreshAll()
     }, intervalMs)
-    return () => clearInterval(timer)
+    const selectedRun = runs.find((run) => run.run_id === selectedRunId) || null
+  const canResume = Boolean(
+    !status.running &&
+    selectedRunId &&
+    selectedRun &&
+    !selectedRun.has_report &&
+    !resuming
+  )
+
+  return () => clearInterval(timer)
   }, [status.running, refreshAll])
 
   async function handleSelectRun(runId) {
@@ -103,6 +115,19 @@ export default function App() {
     await refreshAll()
   }
 
+  async function handleResumeShift() {
+    if (!selectedRunId) return
+    setResuming(true)
+    try {
+      await resumeShift(selectedRunId)
+      await refreshAll(selectedRunId)
+    } catch (err) {
+      setApiError(err.message || 'Failed to resume shift')
+    } finally {
+      setResuming(false)
+    }
+  }
+
   async function handleStopShift() {
     setStopping(true)
     try {
@@ -114,6 +139,15 @@ export default function App() {
       setStopping(false)
     }
   }
+
+  const selectedRun = runs.find((run) => run.run_id === selectedRunId) || null
+  const canResume = Boolean(
+    !status.running &&
+    selectedRunId &&
+    selectedRun &&
+    !selectedRun.has_report &&
+    !resuming
+  )
 
   return (
     <div className="app-shell">
@@ -150,6 +184,16 @@ export default function App() {
 
           <button
             type="button"
+            className="btn btn-secondary"
+            onClick={handleResumeShift}
+            disabled={!canResume}
+          >
+            <RotateCcw size={13} />
+            <span>{resuming ? 'Resuming…' : 'Resume Shift'}</span>
+          </button>
+
+          <button
+            type="button"
             className="btn btn-danger"
             onClick={handleStopShift}
             disabled={!status.running || stopping}
@@ -176,7 +220,16 @@ export default function App() {
                 const isSelected = run.run_id === selectedRunId
                 const fixed = run.summary?.fixed ?? 0
                 const total = run.summary?.total ?? 0
-                return (
+                const selectedRun = runs.find((run) => run.run_id === selectedRunId) || null
+  const canResume = Boolean(
+    !status.running &&
+    selectedRunId &&
+    selectedRun &&
+    !selectedRun.has_report &&
+    !resuming
+  )
+
+  return (
                   <button
                     key={run.run_id}
                     type="button"
@@ -260,7 +313,10 @@ export default function App() {
             ) : activeTab === 'console' ? (
               <ConsoleTab logsData={logsData} />
             ) : (
-              <ReportTab markdown={runData?.report_markdown || ''} />
+              <ReportTab
+                markdown={runData?.report_markdown || ''}
+                isActive={Boolean(runData?.is_active)}
+              />
             )}
           </div>
         </main>
