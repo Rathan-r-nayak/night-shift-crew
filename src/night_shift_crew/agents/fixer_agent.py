@@ -19,11 +19,11 @@ from night_shift_crew.agents.scanner_agent import SonarIssue
 
 _ANSI_RE = re.compile(r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])")
 _TOKENS_RE = re.compile(
-    r"([\d,]+)\s+input\s+and\s+([\d,]+)\s+output\s+tokens",
+    r"\b(\d{1,3}(?:,\d{3}){1,6}|\d{1,18})[ \t]+input[ \t]+and[ \t]+(\d{1,3}(?:,\d{3}){1,6}|\d{1,18})[ \t]+output[ \t]+tokens\b",
     re.IGNORECASE,
 )
 _TOOL_CALLS_RE = re.compile(
-    r"([\d,]+)\s+tool\s+calls?\b",
+    r"\b(\d{1,3}(?:,\d{3}){1,6}|\d{1,18})[ \t]+tool[ \t]+calls?\b",
     re.IGNORECASE,
 )
 
