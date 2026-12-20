@@ -76,6 +76,9 @@ def test_load_legacy_records_defaults_optional_fields(tmp_path: Path) -> None:
     assert records[0]["key"] == "legacy_1"
     assert records[0]["diff"] == ""
     assert records[0]["test_runner"] == ""
+    assert records[0]["input_tokens"] == 0
+    assert records[0]["output_tokens"] == 0
+    assert records[0]["tool_calls"] == 0
 
 
 def test_persistence_across_restarts(tmp_path: Path) -> None:

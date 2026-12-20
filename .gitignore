@@ -6,3 +6,5 @@ __pycache__/
 .omega/
 state/
 logs/
+ui/node_modules/
+ui/dist/

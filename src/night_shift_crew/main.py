@@ -4,6 +4,7 @@ import logging
 from pathlib import Path
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import time
@@ -11,7 +12,7 @@ import time
 from dotenv import load_dotenv
 from omega_client import FileTraceSink, set_trace_sink, traced
 
-from night_shift_crew.agents.fixer_agent import run_tirion_fix
+from night_shift_crew.agents.fixer_agent import parse_tirion_metrics, run_tirion_fix
 from night_shift_crew.agents.reporter_agent import send_slack_summary, write_morning_report
 from night_shift_crew.agents.scanner_agent import (
     SonarIssue,
@@ -78,7 +79,17 @@ def configure_logging(log_path: Path) -> None:
     root.addHandler(file_handler)
 
 
-def resolve_run_id(explicit_run_id: str | None, active_run_file: Path) -> tuple[str, str]:
+def resolve_run_id(
+    explicit_run_id: str | None,
+    active_run_file: Path,
+    *,
+    resume_run_id: str | None = None,
+) -> tuple[str, str]:
+    if resume_run_id and resume_run_id.strip():
+        run_id = validate_run_id(resume_run_id)
+        active_run_file.parent.mkdir(parents=True, exist_ok=True)
+        active_run_file.write_text(run_id, encoding="utf-8")
+        return run_id, "resumed"
     if explicit_run_id and explicit_run_id.strip():
         return validate_run_id(explicit_run_id), "explicit"
     if active_run_file.exists():
@@ -91,6 +102,16 @@ def resolve_run_id(explicit_run_id: str | None, active_run_file: Path) -> tuple[
     return run_id, "new"
 
 
+def _combine_process_output(stdout: str | bytes | None, stderr: str | bytes | None) -> str:
+    parts: list[str] = []
+    for stream in (stdout, stderr):
+        if isinstance(stream, bytes):
+            parts.append(stream.decode("utf-8", errors="replace"))
+        elif stream:
+            parts.append(stream)
+    return "\n".join(parts)
+
+
 @traced(name="process_issue", kind="chain")
 def process_issue(
     repo: Path,
@@ -101,6 +122,7 @@ def process_issue(
     create_pr: bool,
     test_cmd: list[str] | None = None,
     direct_tirion: bool = False,
+    run_id: str = "",
 ) -> IssueRecord:
     start = time.monotonic()
     logger.info("=" * 70)
@@ -119,6 +141,9 @@ def process_issue(
     pr_url = ""
     diff_text = ""
     attempts = 0
+    total_input_tokens = 0
+    total_output_tokens = 0
+    total_tool_calls = 0
     test_runner = shlex.join(test_cmd) if test_cmd else "uv run pytest -q --tb=short"
 
     try:
@@ -133,6 +158,12 @@ def process_issue(
                     direct_tirion=direct_tirion,
                 )
             except subprocess.TimeoutExpired as exc:
+                attempt_metrics = parse_tirion_metrics(
+                    _combine_process_output(exc.stdout, exc.stderr)
+                )
+                total_input_tokens += attempt_metrics["input_tokens"]
+                total_output_tokens += attempt_metrics["output_tokens"]
+                total_tool_calls += attempt_metrics["tool_calls"]
                 status = "TIMED_OUT"
                 timeout_sec = int(exc.timeout) if exc.timeout else 180
                 previous_error = (
@@ -148,6 +179,13 @@ def process_issue(
                 run_cmd(["git", "reset", "--hard", base_branch], cwd=repo)
                 run_cmd(["git", "clean", "-fd"], cwd=repo)
                 continue
+
+            attempt_metrics = parse_tirion_metrics(
+                _combine_process_output(tirion_res.stdout, tirion_res.stderr)
+            )
+            total_input_tokens += attempt_metrics["input_tokens"]
+            total_output_tokens += attempt_metrics["output_tokens"]
+            total_tool_calls += attempt_metrics["tool_calls"]
 
             if tirion_res.returncode != 0:
                 status = "FAILED"
@@ -227,6 +265,10 @@ def process_issue(
         pr_url=pr_url,
         diff=diff_text if status == "FIXED" else "",
         test_runner=test_runner,
+        input_tokens=total_input_tokens,
+        output_tokens=total_output_tokens,
+        tool_calls=total_tool_calls,
+        last_run_id=run_id,
     )
 
 
@@ -243,6 +285,11 @@ def main() -> None:
     parser.add_argument("--push", action="store_true", help="Push verified branches to origin")
     parser.add_argument("--pr", action="store_true", help="Open GitHub PRs via gh CLI (requires --push)")
     parser.add_argument("--run-id", default=None, help="Resume a specific run_id under runs/")
+    parser.add_argument(
+        "--resume",
+        default=None,
+        help="Crash-resume an interrupted run_id under runs/, skipping already-fixed issues",
+    )
     parser.add_argument(
         "--test-cmd",
         default="uv run pytest -q --tb=short",
@@ -268,20 +315,38 @@ def main() -> None:
 
     # Resolve crash-resumable runs/<run_id>/ directory safely inside runs/ (S2083/S8707)
     active_run_file = Path("state/active_run.txt").resolve()
-    run_id, run_mode = resolve_run_id(args.run_id, active_run_file)
+    run_id, run_mode = resolve_run_id(
+        args.run_id,
+        active_run_file,
+        resume_run_id=args.resume,
+    )
     runs_root = Path("runs").resolve()
     run_dir = (runs_root / run_id).resolve()
     if not run_dir.is_relative_to(runs_root):
         raise ValueError(f"Invalid run_id '{sanitize_log(run_id)}': path escapes {runs_root}")
     run_dir.mkdir(parents=True, exist_ok=True)
+    last_config_file = Path("state/last_config.json").resolve()
+    run_config_path = (run_dir / "config.json").resolve()
+    if last_config_file.exists() and not run_config_path.exists() and run_config_path.is_relative_to(run_dir):
+        shutil.copy2(last_config_file, run_config_path)
     log_path = (run_dir / "run.log").resolve()
     if not log_path.is_relative_to(run_dir):
         raise ValueError(f"Log path escapes run directory: {sanitize_log(log_path)}")
     configure_logging(log_path)
 
     safe_run_id = sanitize_log(run_id)
+    state = StateStore(Path("state/night_shift_state.json").resolve())
     if run_mode == "resumed":
-        logger.info("Resuming interrupted run '%s' from %s", safe_run_id, active_run_file)
+        skipped_count = sum(
+            1
+            for r in state.all_records()
+            if r.get("status") == "FIXED" or r.get("last_run_id") == safe_run_id
+        )
+        logger.info(
+            "=== RESUMING RUN %s (skipping %d already-processed issues) ===",
+            safe_run_id,
+            skipped_count,
+        )
     elif run_mode == "explicit":
         logger.info("Using explicit --run-id '%s'", safe_run_id)
     else:
@@ -293,8 +358,12 @@ def main() -> None:
     sink = FileTraceSink(trace_path)
     set_trace_sink(sink)
 
-    base_branch = recover_and_prepare_repo(target_repo, safe_base_branch)
-    state = StateStore(Path("state/night_shift_state.json").resolve())
+    base_branch = recover_and_prepare_repo(
+        target_repo,
+        safe_base_branch,
+        force_clean=(run_mode == "resumed"),
+    )
+    state_snapshot_path = (run_dir / "state_snapshot.json").resolve()
     reports_root = Path("reports").resolve()
     report_path = (reports_root / "morning_report.md").resolve()
     run_report_path = (run_dir / "morning_report.md").resolve()
@@ -303,7 +372,15 @@ def main() -> None:
 
     deadline = time.monotonic() + (args.max_hours * 3600)
     processed_this_run = 0
-    attempted_this_run: set[str] = set()
+    attempted_this_run: set[str] = (
+        {
+            r["key"]
+            for r in state.all_records()
+            if r.get("last_run_id") == safe_run_id and r.get("key")
+        }
+        if run_mode == "resumed"
+        else set()
+    )
     completed = False
 
     try:
@@ -370,6 +447,7 @@ def main() -> None:
                         create_pr=args.pr,
                         test_cmd=test_cmd,
                         direct_tirion=args.direct_tirion,
+                        run_id=safe_run_id,
                     )
                 except Exception as exc:
                     logger.exception(
@@ -386,22 +464,11 @@ def main() -> None:
                         )
                     attempted_this_run.add(issue.key)
                     continue
+                rec.last_run_id = safe_run_id
                 state.record(rec)
+                if state_snapshot_path.is_relative_to(run_dir):
+                    state.write_snapshot(state_snapshot_path, run_id=safe_run_id)
                 attempted_this_run.add(issue.key)
-                write_morning_report(
-                    state.all_records(),
-                    report_path,
-                    args.project,
-                    run_id=safe_run_id,
-                    allowed_root=reports_root,
-                )
-                write_morning_report(
-                    state.all_records(),
-                    run_report_path,
-                    args.project,
-                    run_id=safe_run_id,
-                    allowed_root=runs_root,
-                )
                 processed_this_run += 1
 
             if args.poll_interval <= 0:
@@ -417,11 +484,30 @@ def main() -> None:
         sink.flush()
         set_trace_sink(None)
 
-    if completed and active_run_file.exists():
-        if active_run_file.read_text(encoding="utf-8").strip() == run_id:
+    if completed:
+        run_records = [r for r in state.all_records() if r.get("last_run_id") == safe_run_id]
+        write_morning_report(
+            run_records,
+            report_path,
+            args.project,
+            run_id=safe_run_id,
+            allowed_root=reports_root,
+        )
+        write_morning_report(
+            run_records,
+            run_report_path,
+            args.project,
+            run_id=safe_run_id,
+            allowed_root=runs_root,
+        )
+        if state_snapshot_path.is_relative_to(run_dir):
+            state.write_snapshot(state_snapshot_path, run_id=safe_run_id)
+        if active_run_file.exists() and active_run_file.read_text(encoding="utf-8").strip() == run_id:
             active_run_file.unlink()
+        active_pid_file = Path("state/active_pid.txt").resolve()
+        active_pid_file.unlink(missing_ok=True)
 
-    send_slack_summary(state.all_records(), args.project, run_id=safe_run_id)
+        send_slack_summary(run_records, args.project, run_id=safe_run_id)
 
     logger.info(
         "Shift complete. Report: %s | Omega trace: %s | Log: %s",

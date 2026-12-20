@@ -77,6 +77,14 @@ def write_morning_report(
     no_changes = [r for r in records if r["status"] == "NO_CHANGES"]
     not_fixed = [r for r in records if r["status"] != "FIXED"]
 
+    total_input_tokens = sum(r.get("input_tokens", 0) for r in records)
+    total_output_tokens = sum(r.get("output_tokens", 0) for r in records)
+    total_tool_calls = sum(r.get("tool_calls", 0) for r in records)
+    est_cloud_cost_saved = (
+        (total_input_tokens / 1_000_000) * 3.0
+        + (total_output_tokens / 1_000_000) * 15.0
+    )
+
     banner = _status_banner(len(fixed), len(not_fixed))
     generated_at = datetime.now(IST).strftime("%Y-%m-%d %H:%M:%S IST")
 
@@ -104,23 +112,29 @@ def write_morning_report(
             f"| Test Failed | {len(test_failed)} |",
             f"| Timed Out | {len(timed_out)} |",
             f"| No Changes | {len(no_changes)} |",
+            f"| Total Input Tokens | {total_input_tokens:,} |",
+            f"| Total Output Tokens | {total_output_tokens:,} |",
+            f"| Total Tool Calls | {total_tool_calls:,} |",
+            "| Local Inference Cost | $0.00 |",
+            f"| Estimated Cloud API Cost Saved | ${est_cloud_cost_saved:.2f} |",
             "",
             "## Issue Log",
             "",
-            "| Status | Rule | File:Line | Attempts | Duration | Branch / PR | Notes |",
-            "| :--- | :--- | :--- | :---: | :---: | :--- | :--- |",
+            "| Status | Rule | File:Line | Attempts | Duration | Tokens (In/Out) | Branch / PR | Notes |",
+            "| :--- | :--- | :--- | :---: | :---: | :---: | :--- | :--- |",
         ]
     )
 
     for r in records:
         loc = f"`{r['file_path']}:{r['line']}`"
         branch_col = f"[PR]({r['pr_url']})" if r.get("pr_url") else f"`{r['branch']}`"
+        tokens_col = f"{r.get('input_tokens', 0):,} / {r.get('output_tokens', 0):,}"
         runner = r.get("test_runner") or "test suite"
         default_note = f"Verified ({runner})"
         notes = _format_cell(r.get("error") or default_note)
         lines.append(
             f"| **{r['status']}** | `{r['rule']}` | {loc} | {r['attempts']} | "
-            f"{r['duration_sec']:.1f}s | {branch_col} | {notes} |"
+            f"{r['duration_sec']:.1f}s | {tokens_col} | {branch_col} | {notes} |"
         )
 
     lines.extend(["", "## What Went Wrong (Honest Callout)", ""])
@@ -193,6 +207,14 @@ def send_slack_summary(
     timed_out = [r for r in records if r["status"] == "TIMED_OUT"]
     no_changes = [r for r in records if r["status"] == "NO_CHANGES"]
     not_fixed = [r for r in records if r["status"] != "FIXED"]
+
+    total_input_tokens = sum(r.get("input_tokens", 0) for r in records)
+    total_output_tokens = sum(r.get("output_tokens", 0) for r in records)
+    total_tool_calls = sum(r.get("tool_calls", 0) for r in records)
+    est_cloud_cost_saved = (
+        (total_input_tokens / 1_000_000) * 3.0
+        + (total_output_tokens / 1_000_000) * 15.0
+    )
 
     header = f"*Night Shift Crew — Morning Report ({project_key})*"
     if run_id:

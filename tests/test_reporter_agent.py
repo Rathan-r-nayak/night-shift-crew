@@ -25,6 +25,9 @@ def test_write_morning_report_renders_all_sections_and_html_summary(tmp_path: Pa
             "pr_url": "https://github.com/org/repo/pull/7",
             "diff": "diff --git a/pkg/a.py b/pkg/a.py\n--- a/pkg/a.py\n+++ b/pkg/a.py\n@@ -12 +12 @@\n-bad()\n+good()\n",
             "test_runner": "python -m unittest",
+            "input_tokens": 100000,
+            "output_tokens": 10000,
+            "tool_calls": 4,
         },
         {
             "key": "k2",
@@ -39,6 +42,9 @@ def test_write_morning_report_renders_all_sections_and_html_summary(tmp_path: Pa
             "pr_url": "",
             "diff": "",
             "test_runner": "python -m unittest",
+            "input_tokens": 200000,
+            "output_tokens": 5000,
+            "tool_calls": 8,
         },
         {
             "key": "k3",
@@ -72,7 +78,17 @@ def test_write_morning_report_renders_all_sections_and_html_summary(tmp_path: Pa
     assert "| Fixed & Verified (3-Gate green) | 1 |" in text
     assert "| Guardrail Rejected | 1 |" in text
     assert "| Test Failed | 1 |" in text
+    assert "| Total Input Tokens | 300,000 |" in text
+    assert "| Total Output Tokens | 15,000 |" in text
+    assert "| Total Tool Calls | 12 |" in text
+    assert "| Local Inference Cost | $0.00 |" in text
+    # (300,000 / 1M) * 3.00 + (15,000 / 1M) * 15.00 = 0.90 + 0.225 = 1.125 -> $1.12
+    assert "| Estimated Cloud API Cost Saved | $1.12 |" in text
     assert "## Issue Log" in text
+    assert "| Tokens (In/Out) |" in text
+    assert "| 100,000 / 10,000 |" in text
+    assert "| 200,000 / 5,000 |" in text
+    assert "| 0 / 0 |" in text
     assert "Verified (python -m unittest)" in text
     assert "pytest" not in text.lower()
     assert "## What Went Wrong (Honest Callout)" in text
