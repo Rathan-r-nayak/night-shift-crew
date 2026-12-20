@@ -17,6 +17,7 @@ from omega_client import traced
 
 from night_shift_crew.agents.scanner_agent import SonarIssue
 
+_ANSI_RE = re.compile(r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])")
 _TOKENS_RE = re.compile(
     r"([\d,]+)\s+input\s+and\s+([\d,]+)\s+output\s+tokens",
     re.IGNORECASE,
@@ -27,19 +28,21 @@ _TOOL_CALLS_RE = re.compile(
 )
 
 
-def parse_tirion_metrics(stderr: str) -> dict[str, int]:
-    """Parse token counts and tool calls from Tirion stderr output."""
+def parse_tirion_metrics(output: str) -> dict[str, int]:
+    """Parse token counts and tool calls from Tirion stdout/stderr output."""
     metrics = {"input_tokens": 0, "output_tokens": 0, "tool_calls": 0}
-    if not stderr:
+    if not output:
         return metrics
 
-    token_matches = _TOKENS_RE.findall(stderr)
+    cleaned = _ANSI_RE.sub("", output)
+
+    token_matches = _TOKENS_RE.findall(cleaned)
     if token_matches:
         raw_in, raw_out = token_matches[-1]
         metrics["input_tokens"] = int(raw_in.replace(",", ""))
         metrics["output_tokens"] = int(raw_out.replace(",", ""))
 
-    tool_matches = _TOOL_CALLS_RE.findall(stderr)
+    tool_matches = _TOOL_CALLS_RE.findall(cleaned)
     if tool_matches:
         metrics["tool_calls"] = int(tool_matches[-1].replace(",", ""))
 
@@ -161,41 +164,58 @@ def run_tirion_fix(
         print(f"\n$ tirion --prompt <{issue.rule} @ {issue.file_path}:{issue.line}>")
 
     started = time.monotonic()
+    stdout_lines: list[str] = []
     stderr_lines: list[str] = []
 
-    def _stream_stderr(stream) -> None:
+    def _stream(stream, collector: list[str], target) -> None:
         for line in stream:
-            stderr_lines.append(line)
-            sys.stderr.write(line)
-            sys.stderr.flush()
+            collector.append(line)
+            target.write(line)
+            target.flush()
 
     proc = subprocess.Popen(
         safe_cmd,
         cwd=run_cwd,
         shell=False,
         text=True,
+        stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
     )
+    assert proc.stdout is not None
     assert proc.stderr is not None
-    stderr_thread = threading.Thread(target=_stream_stderr, args=(proc.stderr,), daemon=True)
+    stdout_thread = threading.Thread(
+        target=_stream,
+        args=(proc.stdout, stdout_lines, sys.stdout),
+        daemon=True,
+    )
+    stderr_thread = threading.Thread(
+        target=_stream,
+        args=(proc.stderr, stderr_lines, sys.stderr),
+        daemon=True,
+    )
+    stdout_thread.start()
     stderr_thread.start()
     try:
         returncode = proc.wait(timeout=timeout)
     except subprocess.TimeoutExpired:
         proc.kill()
+        stdout_thread.join(timeout=2.0)
         stderr_thread.join(timeout=2.0)
         raise subprocess.TimeoutExpired(
             cmd=safe_cmd,
             timeout=timeout,
+            output="".join(stdout_lines),
             stderr="".join(stderr_lines),
         )
+    stdout_thread.join(timeout=5.0)
     stderr_thread.join(timeout=5.0)
     elapsed = time.monotonic() - started
+    stdout_text = "".join(stdout_lines)
     stderr_text = "".join(stderr_lines)
     res = subprocess.CompletedProcess(
         args=safe_cmd,
         returncode=returncode,
-        stdout="",
+        stdout=stdout_text,
         stderr=stderr_text,
     )
 
@@ -204,6 +224,7 @@ def run_tirion_fix(
         raise subprocess.TimeoutExpired(
             cmd=safe_cmd,
             timeout=int(elapsed),
+            output=stdout_text,
             stderr=stderr_text,
         )
 

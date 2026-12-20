@@ -317,3 +317,74 @@ def test_process_issue_accumulates_metrics_across_attempts(
     assert rec.input_tokens == 382719
     assert rec.output_tokens == 5694
     assert rec.tool_calls == 24
+
+
+def test_process_issue_parses_metrics_from_stdout_and_timeout_stdout(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    issue = SonarIssue("k_out", "a.py", 5, "python:S100", "msg", "MAJOR")
+    attempt_calls = 0
+
+    monkeypatch.setattr(main_mod, "checkout_fresh_branch", lambda *_a, **_kw: None)
+    monkeypatch.setattr(main_mod, "run_cmd", lambda *_a, **_kw: subprocess.CompletedProcess([], 0, "", ""))
+    monkeypatch.setattr(main_mod, "has_changes", lambda *_a, **_kw: (True, False))
+    monkeypatch.setattr(main_mod, "check_diff_guardrails", lambda *_a, **_kw: (True, ""))
+    monkeypatch.setattr(main_mod, "run_pytest", lambda *_a, **_kw: (True, "ok"))
+    monkeypatch.setattr(main_mod, "capture_diff", lambda *_a, **_kw: "+x = 2\n")
+    monkeypatch.setattr(main_mod, "commit_and_publish", lambda *_a, **_kw: "")
+
+    def fake_tirion(*_a, **_kw) -> subprocess.CompletedProcess:
+        nonlocal attempt_calls
+        attempt_calls += 1
+        if attempt_calls == 1:
+            raise subprocess.TimeoutExpired(
+                cmd=["omega"],
+                timeout=120,
+                output="\x1b[33m10,000 input and 250 output tokens · 2 tool calls\x1b[0m",
+                stderr="",
+            )
+        return subprocess.CompletedProcess(
+            args=["omega"],
+            returncode=0,
+            stdout="\x1b[32m25,000 input and 750 output tokens · 5 tool calls\x1b[0m",
+            stderr="",
+        )
+
+    monkeypatch.setattr(main_mod, "run_tirion_fix", fake_tirion)
+
+    rec = main_mod.process_issue(
+        repo=tmp_path,
+        base_branch="main",
+        issue=issue,
+        max_retries=1,
+        push=False,
+        create_pr=False,
+    )
+
+    assert rec.status == "FIXED"
+    assert rec.input_tokens == 35000
+    assert rec.output_tokens == 1000
+    assert rec.tool_calls == 7
+
+
+def test_main_cleans_up_active_pid_file_when_shift_completes(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _setup_polling_env(
+        tmp_path,
+        monkeypatch,
+        ["--max-hours", "0.05", "--poll-interval", "0", "--max-issues", "5"],
+    )
+    state_dir = tmp_path / "state"
+    state_dir.mkdir()
+    pid_file = state_dir / "active_pid.txt"
+    pid_file.write_text("12345\n", encoding="utf-8")
+
+    monkeypatch.setattr(main_mod, "fetch_open_python_issues", lambda *_a, **_kw: [])
+
+    main_mod.main()
+
+    assert not (state_dir / "active_run.txt").exists()
+    assert not pid_file.exists()

@@ -44,6 +44,9 @@ class StartRunRequest(BaseModel):
     inhibit_sleep: bool = True
 
 
+_active_proc: subprocess.Popen[Any] | None = None
+
+
 def _state_dir() -> Path:
     return Path("state").resolve()
 
@@ -76,25 +79,58 @@ def _read_active_run_id() -> str | None:
     return raw or None
 
 
+def _reap_active_proc() -> int | None:
+    global _active_proc
+    if _active_proc is None:
+        return None
+    if _active_proc.poll() is not None:
+        dead_pid = _active_proc.pid
+        _active_proc = None
+        return dead_pid
+    return None
+
+
+def _is_pid_alive(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    if _reap_active_proc() == pid:
+        return False
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        pass
+    stat_path = Path(f"/proc/{pid}/stat")
+    try:
+        stat_text = stat_path.read_text(encoding="utf-8")
+    except OSError:
+        return True
+    rparen = stat_text.rfind(")")
+    if rparen != -1:
+        after = stat_text[rparen + 1 :].lstrip()
+        if after and after[0] == "Z":
+            return False
+    return True
+
+
 def _read_pid_if_alive(pid_file: Path | None = None) -> int | None:
+    reaped_pid = _reap_active_proc()
     path = pid_file or _active_pid_file()
     if not path.exists():
         return None
     raw = path.read_text(encoding="utf-8").strip()
     if not raw:
+        path.unlink(missing_ok=True)
         return None
     try:
         pid = int(raw)
     except ValueError:
+        path.unlink(missing_ok=True)
         return None
-    if pid <= 0:
+    if pid == reaped_pid or not _is_pid_alive(pid):
+        path.unlink(missing_ok=True)
         return None
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return None
-    except PermissionError:
-        return pid
     return pid
 
 
@@ -324,7 +360,9 @@ def start_run(payload: StartRunRequest) -> dict[str, Any]:
     if payload.pr:
         cmd.append("--pr")
 
+    global _active_proc
     proc = subprocess.Popen(cmd, start_new_session=True)
+    _active_proc = proc
     pid_file.parent.mkdir(parents=True, exist_ok=True)
     pid_file.write_text(str(proc.pid), encoding="utf-8")
     return {

@@ -9,12 +9,14 @@ from types import SimpleNamespace
 from fastapi.testclient import TestClient
 import pytest
 
+from night_shift_crew import api as api_mod
 from night_shift_crew.api import app
 
 
 @pytest.fixture()
 def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(api_mod, "_active_proc", None)
     return TestClient(app)
 
 
@@ -44,6 +46,73 @@ def test_status_idle_and_stale_pid(
         "active_run_id": "20261220_120000",
         "pid": None,
     }
+    assert not (state_dir / "active_pid.txt").exists()
+
+
+def test_status_treats_zombie_proc_stat_as_not_alive_and_cleans_pid_file(
+    tmp_path: Path,
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    state_dir = tmp_path / "state"
+    state_dir.mkdir()
+    (state_dir / "active_run.txt").write_text("20261220_180756\n", encoding="utf-8")
+    pid_file = state_dir / "active_pid.txt"
+    pid_file.write_text("60766\n", encoding="utf-8")
+
+    monkeypatch.setattr("night_shift_crew.api.os.kill", lambda pid, sig: None)
+    orig_read_text = Path.read_text
+
+    def fake_read_text(self: Path, *args, **kwargs) -> str:
+        if str(self) == "/proc/60766/stat":
+            return "60766 (systemd-inhibit (1)) Z 1 60766 60766 0 -1 4194304 0 0 0 0\n"
+        return orig_read_text(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", fake_read_text)
+
+    assert api_mod._is_pid_alive(60766) is False
+
+    resp = client.get("/api/status")
+    assert resp.status_code == 200
+    assert resp.json() == {
+        "running": False,
+        "active_run_id": "20261220_180756",
+        "pid": None,
+    }
+    assert not pid_file.exists()
+
+
+def test_status_reaps_finished_active_proc_and_cleans_pid_file(
+    tmp_path: Path,
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    state_dir = tmp_path / "state"
+    state_dir.mkdir()
+    (state_dir / "active_run.txt").write_text("20261220_180756\n", encoding="utf-8")
+    pid_file = state_dir / "active_pid.txt"
+    pid_file.write_text("7788\n", encoding="utf-8")
+
+    poll_calls = 0
+
+    def fake_poll() -> int:
+        nonlocal poll_calls
+        poll_calls += 1
+        return 0
+
+    monkeypatch.setattr(api_mod, "_active_proc", SimpleNamespace(pid=7788, poll=fake_poll))
+    monkeypatch.setattr("night_shift_crew.api.os.kill", lambda pid, sig: None)
+
+    resp = client.get("/api/status")
+    assert resp.status_code == 200
+    assert resp.json() == {
+        "running": False,
+        "active_run_id": "20261220_180756",
+        "pid": None,
+    }
+    assert poll_calls == 1
+    assert api_mod._active_proc is None
+    assert not pid_file.exists()
 
 
 def test_status_reports_alive_pid(
@@ -281,7 +350,7 @@ def test_start_run_spawns_detached_process_and_conflicts_if_running(
     def fake_popen(cmd: list[str], **kwargs):
         captured["cmd"] = cmd
         captured["kwargs"] = kwargs
-        return SimpleNamespace(pid=7777)
+        return SimpleNamespace(pid=7777, poll=lambda: None)
 
     monkeypatch.setattr("night_shift_crew.api.subprocess.Popen", fake_popen)
     monkeypatch.setattr(

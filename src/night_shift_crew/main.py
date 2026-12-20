@@ -92,6 +92,16 @@ def resolve_run_id(explicit_run_id: str | None, active_run_file: Path) -> tuple[
     return run_id, "new"
 
 
+def _combine_process_output(stdout: str | bytes | None, stderr: str | bytes | None) -> str:
+    parts: list[str] = []
+    for stream in (stdout, stderr):
+        if isinstance(stream, bytes):
+            parts.append(stream.decode("utf-8", errors="replace"))
+        elif stream:
+            parts.append(stream)
+    return "\n".join(parts)
+
+
 @traced(name="process_issue", kind="chain")
 def process_issue(
     repo: Path,
@@ -137,12 +147,9 @@ def process_issue(
                     direct_tirion=direct_tirion,
                 )
             except subprocess.TimeoutExpired as exc:
-                exc_stderr = (
-                    exc.stderr.decode("utf-8", errors="replace")
-                    if isinstance(exc.stderr, bytes)
-                    else (exc.stderr or "")
+                attempt_metrics = parse_tirion_metrics(
+                    _combine_process_output(exc.stdout, exc.stderr)
                 )
-                attempt_metrics = parse_tirion_metrics(exc_stderr)
                 total_input_tokens += attempt_metrics["input_tokens"]
                 total_output_tokens += attempt_metrics["output_tokens"]
                 total_tool_calls += attempt_metrics["tool_calls"]
@@ -162,12 +169,9 @@ def process_issue(
                 run_cmd(["git", "clean", "-fd"], cwd=repo)
                 continue
 
-            res_stderr = (
-                tirion_res.stderr.decode("utf-8", errors="replace")
-                if isinstance(tirion_res.stderr, bytes)
-                else (tirion_res.stderr or "")
+            attempt_metrics = parse_tirion_metrics(
+                _combine_process_output(tirion_res.stdout, tirion_res.stderr)
             )
-            attempt_metrics = parse_tirion_metrics(res_stderr)
             total_input_tokens += attempt_metrics["input_tokens"]
             total_output_tokens += attempt_metrics["output_tokens"]
             total_tool_calls += attempt_metrics["tool_calls"]
@@ -451,6 +455,8 @@ def main() -> None:
             shutil.copy2(state.path, state_snapshot_path)
         if active_run_file.exists() and active_run_file.read_text(encoding="utf-8").strip() == run_id:
             active_run_file.unlink()
+        active_pid_file = Path("state/active_pid.txt").resolve()
+        active_pid_file.unlink(missing_ok=True)
 
     send_slack_summary(state.all_records(), args.project, run_id=safe_run_id)
 
