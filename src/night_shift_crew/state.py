@@ -24,6 +24,9 @@ class IssueRecord:
     timestamp: str = ""
     diff: str = ""
     test_runner: str = ""
+    input_tokens: int = 0
+    output_tokens: int = 0
+    tool_calls: int = 0
 
 
 class StateStore:
@@ -40,6 +43,9 @@ class StateStore:
         for record in data.values():
             record.setdefault("diff", "")
             record.setdefault("test_runner", "")
+            record.setdefault("input_tokens", 0)
+            record.setdefault("output_tokens", 0)
+            record.setdefault("tool_calls", 0)
         return data
 
     def _save(self) -> None:

@@ -3,6 +3,7 @@
 import importlib
 import logging
 from pathlib import Path
+import subprocess
 import sys
 
 import pytest
@@ -261,3 +262,58 @@ def test_process_issue_unexpected_error_rolls_back_and_continues(
     assert attempted_order == ["k_bad", "k_good"]
     assert rollbacks == [bad.branch_name]
     assert any("Unexpected error processing issue k_bad" in r.getMessage() for r in caplog.records)
+
+
+def test_process_issue_accumulates_metrics_across_attempts(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    issue = SonarIssue("k_tok", "a.py", 5, "python:S100", "msg", "MAJOR")
+    attempt_calls = 0
+
+    monkeypatch.setattr(main_mod, "checkout_fresh_branch", lambda *_a, **_kw: None)
+    monkeypatch.setattr(main_mod, "run_cmd", lambda *_a, **_kw: subprocess.CompletedProcess([], 0, "", ""))
+    monkeypatch.setattr(main_mod, "has_changes", lambda *_a, **_kw: (True, False))
+    monkeypatch.setattr(main_mod, "check_diff_guardrails", lambda *_a, **_kw: (True, ""))
+    monkeypatch.setattr(main_mod, "run_pytest", lambda *_a, **_kw: (True, "ok"))
+    monkeypatch.setattr(main_mod, "capture_diff", lambda *_a, **_kw: "+x = 2\n")
+    monkeypatch.setattr(main_mod, "commit_and_publish", lambda *_a, **_kw: "")
+
+    def fake_tirion(*_a, **_kw) -> subprocess.CompletedProcess:
+        nonlocal attempt_calls
+        attempt_calls += 1
+        if attempt_calls == 1:
+            raise subprocess.TimeoutExpired(
+                cmd=["tirion"],
+                timeout=120,
+                stderr=(
+                    "tirion: cancelled after 1m 59s · 20 tool calls · 13 failed · "
+                    "1 file · qwen3.5:9b · 320,430 input and 5,198 output tokens · $0.00"
+                ),
+            )
+        return subprocess.CompletedProcess(
+            args=["tirion"],
+            returncode=0,
+            stdout="",
+            stderr=(
+                "tirion: completed in 58s · 4 tool calls · 1 file · "
+                "qwen3.5:9b · 62,289 input and 496 output tokens · $0.00"
+            ),
+        )
+
+    monkeypatch.setattr(main_mod, "run_tirion_fix", fake_tirion)
+
+    rec = main_mod.process_issue(
+        repo=tmp_path,
+        base_branch="main",
+        issue=issue,
+        max_retries=1,
+        push=False,
+        create_pr=False,
+    )
+
+    assert rec.status == "FIXED"
+    assert rec.attempts == 2
+    assert rec.input_tokens == 382719
+    assert rec.output_tokens == 5694
+    assert rec.tool_calls == 24

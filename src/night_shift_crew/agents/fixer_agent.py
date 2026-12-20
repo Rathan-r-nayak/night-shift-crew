@@ -7,12 +7,43 @@ when ``--direct-tirion`` is requested.
 """
 
 from pathlib import Path
+import re
 import shutil
 import subprocess
+import sys
+import threading
 import time
 from omega_client import traced
 
 from night_shift_crew.agents.scanner_agent import SonarIssue
+
+_TOKENS_RE = re.compile(
+    r"([\d,]+)\s+input\s+and\s+([\d,]+)\s+output\s+tokens",
+    re.IGNORECASE,
+)
+_TOOL_CALLS_RE = re.compile(
+    r"([\d,]+)\s+tool\s+calls?\b",
+    re.IGNORECASE,
+)
+
+
+def parse_tirion_metrics(stderr: str) -> dict[str, int]:
+    """Parse token counts and tool calls from Tirion stderr output."""
+    metrics = {"input_tokens": 0, "output_tokens": 0, "tool_calls": 0}
+    if not stderr:
+        return metrics
+
+    token_matches = _TOKENS_RE.findall(stderr)
+    if token_matches:
+        raw_in, raw_out = token_matches[-1]
+        metrics["input_tokens"] = int(raw_in.replace(",", ""))
+        metrics["output_tokens"] = int(raw_out.replace(",", ""))
+
+    tool_matches = _TOOL_CALLS_RE.findall(stderr)
+    if tool_matches:
+        metrics["tool_calls"] = int(tool_matches[-1].replace(",", ""))
+
+    return metrics
 
 
 def read_code_snippet(repo: Path, rel_path: str, line: int | None, radius: int = 10) -> str:
@@ -130,18 +161,50 @@ def run_tirion_fix(
         print(f"\n$ tirion --prompt <{issue.rule} @ {issue.file_path}:{issue.line}>")
 
     started = time.monotonic()
-    res = subprocess.run(
+    stderr_lines: list[str] = []
+
+    def _stream_stderr(stream) -> None:
+        for line in stream:
+            stderr_lines.append(line)
+            sys.stderr.write(line)
+            sys.stderr.flush()
+
+    proc = subprocess.Popen(
         safe_cmd,
         cwd=run_cwd,
         shell=False,
         text=True,
-        capture_output=False,  # Streams live to terminal
-        timeout=timeout,
+        stderr=subprocess.PIPE,
     )
+    assert proc.stderr is not None
+    stderr_thread = threading.Thread(target=_stream_stderr, args=(proc.stderr,), daemon=True)
+    stderr_thread.start()
+    try:
+        returncode = proc.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        stderr_thread.join(timeout=2.0)
+        raise subprocess.TimeoutExpired(
+            cmd=safe_cmd,
+            timeout=timeout,
+            stderr="".join(stderr_lines),
+        )
+    stderr_thread.join(timeout=5.0)
     elapsed = time.monotonic() - started
+    stderr_text = "".join(stderr_lines)
+    res = subprocess.CompletedProcess(
+        args=safe_cmd,
+        returncode=returncode,
+        stdout="",
+        stderr=stderr_text,
+    )
 
     # omega subagent run enforces its own 300s cap and exits with code 1
     if use_omega and res.returncode != 0 and elapsed >= 118.0:
-        raise subprocess.TimeoutExpired(cmd=safe_cmd, timeout=int(elapsed))
+        raise subprocess.TimeoutExpired(
+            cmd=safe_cmd,
+            timeout=int(elapsed),
+            stderr=stderr_text,
+        )
 
     return res

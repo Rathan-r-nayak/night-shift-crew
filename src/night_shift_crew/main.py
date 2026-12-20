@@ -4,6 +4,7 @@ import logging
 from pathlib import Path
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import time
@@ -11,7 +12,7 @@ import time
 from dotenv import load_dotenv
 from omega_client import FileTraceSink, set_trace_sink, traced
 
-from night_shift_crew.agents.fixer_agent import run_tirion_fix
+from night_shift_crew.agents.fixer_agent import parse_tirion_metrics, run_tirion_fix
 from night_shift_crew.agents.reporter_agent import send_slack_summary, write_morning_report
 from night_shift_crew.agents.scanner_agent import (
     SonarIssue,
@@ -119,6 +120,9 @@ def process_issue(
     pr_url = ""
     diff_text = ""
     attempts = 0
+    total_input_tokens = 0
+    total_output_tokens = 0
+    total_tool_calls = 0
     test_runner = shlex.join(test_cmd) if test_cmd else "uv run pytest -q --tb=short"
 
     try:
@@ -133,6 +137,15 @@ def process_issue(
                     direct_tirion=direct_tirion,
                 )
             except subprocess.TimeoutExpired as exc:
+                exc_stderr = (
+                    exc.stderr.decode("utf-8", errors="replace")
+                    if isinstance(exc.stderr, bytes)
+                    else (exc.stderr or "")
+                )
+                attempt_metrics = parse_tirion_metrics(exc_stderr)
+                total_input_tokens += attempt_metrics["input_tokens"]
+                total_output_tokens += attempt_metrics["output_tokens"]
+                total_tool_calls += attempt_metrics["tool_calls"]
                 status = "TIMED_OUT"
                 timeout_sec = int(exc.timeout) if exc.timeout else 180
                 previous_error = (
@@ -148,6 +161,16 @@ def process_issue(
                 run_cmd(["git", "reset", "--hard", base_branch], cwd=repo)
                 run_cmd(["git", "clean", "-fd"], cwd=repo)
                 continue
+
+            res_stderr = (
+                tirion_res.stderr.decode("utf-8", errors="replace")
+                if isinstance(tirion_res.stderr, bytes)
+                else (tirion_res.stderr or "")
+            )
+            attempt_metrics = parse_tirion_metrics(res_stderr)
+            total_input_tokens += attempt_metrics["input_tokens"]
+            total_output_tokens += attempt_metrics["output_tokens"]
+            total_tool_calls += attempt_metrics["tool_calls"]
 
             if tirion_res.returncode != 0:
                 status = "FAILED"
@@ -227,6 +250,9 @@ def process_issue(
         pr_url=pr_url,
         diff=diff_text if status == "FIXED" else "",
         test_runner=test_runner,
+        input_tokens=total_input_tokens,
+        output_tokens=total_output_tokens,
+        tool_calls=total_tool_calls,
     )
 
 
@@ -417,8 +443,13 @@ def main() -> None:
         sink.flush()
         set_trace_sink(None)
 
-    if completed and active_run_file.exists():
-        if active_run_file.read_text(encoding="utf-8").strip() == run_id:
+    if completed:
+        if report_path.exists():
+            shutil.copy2(report_path, run_report_path)
+        state_snapshot_path = (run_dir / "state_snapshot.json").resolve()
+        if state_snapshot_path.is_relative_to(run_dir) and state.path.exists():
+            shutil.copy2(state.path, state_snapshot_path)
+        if active_run_file.exists() and active_run_file.read_text(encoding="utf-8").strip() == run_id:
             active_run_file.unlink()
 
     send_slack_summary(state.all_records(), args.project, run_id=safe_run_id)
