@@ -238,12 +238,45 @@ def test_send_slack_summary_posts_expected_payload(monkeypatch: pytest.MonkeyPat
     assert "`night-shift/python-S100-22222222`" in text
 
 
-def test_send_slack_summary_catches_network_error(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_send_slack_summary_retries_transient_error_then_succeeds(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     webhook = "https://hooks.slack.com/services/example-workspace/example-channel/placeholder"
+    sleeps: list[float] = []
+    calls = 0
+
+    monkeypatch.setattr("night_shift_crew.utils.time.sleep", sleeps.append)
 
     def fake_post(self: httpx.Client, url: str, json: dict) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise httpx.ConnectError("temporary drop")
+        if calls == 2:
+            return httpx.Response(503, request=httpx.Request("POST", url))
+        return httpx.Response(200, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx.Client, "post", fake_post)
+
+    assert send_slack_summary([], "demo/repo", run_id="20261219_230000", webhook_url=webhook) is True
+    assert calls == 3
+    assert sleeps == [5.0, 10.0]
+
+
+def test_send_slack_summary_catches_network_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    webhook = "https://hooks.slack.com/services/example-workspace/example-channel/placeholder"
+    sleeps: list[float] = []
+    calls = 0
+
+    monkeypatch.setattr("night_shift_crew.utils.time.sleep", sleeps.append)
+
+    def fake_post(self: httpx.Client, url: str, json: dict) -> httpx.Response:
+        nonlocal calls
+        calls += 1
         raise httpx.ConnectError("connection refused")
 
     monkeypatch.setattr(httpx.Client, "post", fake_post)
 
     assert send_slack_summary([], "demo/repo", run_id="20261219_230000", webhook_url=webhook) is False
+    assert calls == 4
+    assert sleeps == [5.0, 10.0, 20.0]

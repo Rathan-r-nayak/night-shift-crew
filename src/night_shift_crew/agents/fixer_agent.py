@@ -140,7 +140,7 @@ def run_tirion_fix(
     )
     elapsed = time.monotonic() - started
 
-    # omega subagent run enforces its own 120s cap and exits with code 1
+    # omega subagent run enforces its own 300s cap and exits with code 1
     if use_omega and res.returncode != 0 and elapsed >= 118.0:
         raise subprocess.TimeoutExpired(cmd=safe_cmd, timeout=int(elapsed))
 

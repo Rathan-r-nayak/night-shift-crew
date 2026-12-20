@@ -1,6 +1,14 @@
 """Unit tests for the Triage / Scanner Agent."""
 
-from night_shift_crew.agents.scanner_agent import SonarIssue, triage_issues
+import httpx
+import pytest
+
+from night_shift_crew.agents.scanner_agent import (
+    SONAR_API,
+    SonarIssue,
+    fetch_open_python_issues,
+    triage_issues,
+)
 
 
 def test_triage_filters_processed_and_sorts_by_severity() -> None:
@@ -34,3 +42,79 @@ def test_triage_handles_unknown_severity_last() -> None:
     result = triage_issues(issues, lambda _key: False)
 
     assert [issue.key for issue in result] == ["k_info", "k_unknown"]
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        httpx.ReadTimeout("timeout"),
+        httpx.ConnectError("wifi down"),
+        httpx.Response(503, request=httpx.Request("GET", SONAR_API)),
+    ],
+)
+def test_fetch_open_python_issues_retries_transient_errors(
+    monkeypatch: pytest.MonkeyPatch,
+    failure: Exception | httpx.Response,
+) -> None:
+    sleeps: list[float] = []
+    calls = 0
+
+    monkeypatch.setattr("night_shift_crew.utils.time.sleep", sleeps.append)
+
+    def fake_get(self: httpx.Client, url: str, params: dict) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        if calls < 3:
+            if isinstance(failure, Exception):
+                raise failure
+            return failure
+        return httpx.Response(
+            200,
+            request=httpx.Request("GET", url),
+            json={
+                "issues": [
+                    {
+                        "key": "issue_1",
+                        "component": "proj:src/app.py",
+                        "line": 10,
+                        "rule": "python:S100",
+                        "message": "Rename function",
+                        "severity": "MAJOR",
+                    }
+                ]
+            },
+        )
+
+    monkeypatch.setattr(httpx.Client, "get", fake_get)
+
+    issues = fetch_open_python_issues("proj")
+
+    assert calls == 3
+    assert sleeps == [5.0, 10.0]
+    assert len(issues) == 1
+    assert issues[0].key == "issue_1"
+
+
+@pytest.mark.parametrize("status_code", [401, 403, 404])
+def test_fetch_open_python_issues_fails_fast_on_4xx(
+    monkeypatch: pytest.MonkeyPatch,
+    status_code: int,
+) -> None:
+    sleeps: list[float] = []
+    calls = 0
+
+    monkeypatch.setattr("night_shift_crew.utils.time.sleep", sleeps.append)
+
+    def fake_get(self: httpx.Client, url: str, params: dict) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        return httpx.Response(status_code, request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(httpx.Client, "get", fake_get)
+
+    with pytest.raises(httpx.HTTPStatusError) as exc_info:
+        fetch_open_python_issues("proj")
+
+    assert exc_info.value.response.status_code == status_code
+    assert calls == 1
+    assert sleeps == []

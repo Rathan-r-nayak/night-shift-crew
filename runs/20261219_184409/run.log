@@ -1,0 +1,34 @@
+2026-12-19 18:44:09 IST [INFO] Started new run '20261219_184409' (recorded in /home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/state/active_run.txt)
+2026-12-19 18:44:10 IST [INFO] HTTP Request: GET https://sonarcloud.io/api/issues/search?componentKeys=Rathan-r-nayak_markdown&resolved=false&languages=py&ps=50 "HTTP/1.1 200 "
+2026-12-19 18:44:10 IST [INFO] [Run 20261219_184409] Found 12 open Python issues (6 unprocessed, sorted by severity).
+2026-12-19 18:44:10 IST [INFO] ======================================================================
+2026-12-19 18:44:10 IST [INFO] Target Issue [MAJOR]: [python:S8786] markdown/blockprocessors.py:591
+2026-12-19 18:44:10 IST [INFO] Message: Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+2026-12-19 18:44:10 IST [INFO] --- Attempt 1/2 ---
+2026-12-19 18:44:38 IST [WARNING] Run '20261219_184409' interrupted; preserving /home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/state/active_run.txt for auto-resume.
+2026-12-19 18:44:40 IST [INFO] Resuming interrupted run '20261219_184409' from /home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/state/active_run.txt
+2026-12-19 18:44:40 IST [INFO] HTTP Request: GET https://sonarcloud.io/api/issues/search?componentKeys=Rathan-r-nayak_markdown&resolved=false&languages=py&ps=50 "HTTP/1.1 200 "
+2026-12-19 18:44:40 IST [INFO] [Run 20261219_184409] Found 12 open Python issues (6 unprocessed, sorted by severity).
+2026-12-19 18:44:40 IST [INFO] ======================================================================
+2026-12-19 18:44:40 IST [INFO] Target Issue [MAJOR]: [python:S8786] markdown/blockprocessors.py:591
+2026-12-19 18:44:40 IST [INFO] Message: Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+2026-12-19 18:44:40 IST [INFO] --- Attempt 1/2 ---
+2026-12-19 18:46:41 IST [WARNING] ROLLBACK (TIMED_OUT): Tirion timed out after 120s
+2026-12-19 18:46:41 IST [INFO] ======================================================================
+2026-12-19 18:46:41 IST [INFO] Target Issue [MAJOR]: [python:S8786] markdown/extensions/footnotes.py:293
+2026-12-19 18:46:41 IST [INFO] Message: Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+2026-12-19 18:46:41 IST [INFO] --- Attempt 1/2 ---
+2026-12-19 18:47:05 IST [INFO] --- Attempt 2/2 ---
+2026-12-19 18:49:06 IST [WARNING] ROLLBACK (TIMED_OUT): Tirion timed out after 120s
+2026-12-19 18:49:06 IST [INFO] ======================================================================
+2026-12-19 18:49:06 IST [INFO] Target Issue [MAJOR]: [python:S8786] markdown/extensions/legacy_attrs.py:43
+2026-12-19 18:49:06 IST [INFO] Message: Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+2026-12-19 18:49:06 IST [INFO] --- Attempt 1/2 ---
+2026-12-19 18:49:29 IST [INFO] SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S8786-wqSMNdUD'
+2026-12-19 18:49:29 IST [INFO] ======================================================================
+2026-12-19 18:49:29 IST [INFO] Target Issue [MAJOR]: [python:S8786] markdown/extensions/tables.py:42
+2026-12-19 18:49:29 IST [INFO] Message: Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+2026-12-19 18:49:29 IST [INFO] --- Attempt 1/2 ---
+2026-12-19 18:50:10 IST [INFO] --- Attempt 2/2 ---
+2026-12-19 18:52:10 IST [WARNING] ROLLBACK (TIMED_OUT): Tirion timed out after 120s
+2026-12-19 18:52:10 IST [INFO] Shift complete. Report: /home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/reports/morning_report.md | Omega trace: /home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/runs/20261219_184409/omega_trace.json | Log: /home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/runs/20261219_184409/run.log

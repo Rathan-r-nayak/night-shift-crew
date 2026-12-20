@@ -1,9 +1,14 @@
 """Unit tests for main CLI helpers and run-ID resolution."""
 
 import importlib
+import logging
 from pathlib import Path
+import sys
 
 import pytest
+
+from night_shift_crew.agents.scanner_agent import SonarIssue
+from night_shift_crew.state import IssueRecord
 
 main_mod = importlib.import_module("night_shift_crew.main")
 
@@ -64,3 +69,195 @@ def test_resolve_run_id_explicit_mode_overrides_active_run_file(tmp_path: Path) 
 
     assert (run_id, mode) == ("custom-run_9", "explicit")
     assert active_file.read_text(encoding="utf-8") == "existing_run"
+
+
+def _setup_polling_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, args: list[str]) -> dict:
+    target = tmp_path / "target"
+    (target / ".git").mkdir(parents=True)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["night-shift-crew", "--target", str(target), *args])
+    monkeypatch.setattr(main_mod, "load_dotenv", lambda: None)
+    monkeypatch.setattr(main_mod, "configure_logging", lambda _path: None)
+    monkeypatch.setattr(main_mod, "recover_and_prepare_repo", lambda _repo, branch: branch)
+    monkeypatch.setattr(main_mod, "send_slack_summary", lambda *a, **kw: False)
+    monkeypatch.setattr(main_mod, "write_morning_report", lambda *a, **kw: None)
+
+    clock = {"now": 0.0}
+    sleeps: list[int] = []
+
+    def fake_monotonic() -> float:
+        return clock["now"]
+
+    def fake_sleep(seconds: float) -> None:
+        sleeps.append(int(seconds))
+        clock["now"] += seconds
+
+    monkeypatch.setattr(main_mod.time, "monotonic", fake_monotonic)
+    monkeypatch.setattr(main_mod.time, "sleep", fake_sleep)
+    return {"clock": clock, "sleeps": sleeps}
+
+
+def test_polling_fetch_failure_logs_warning_sleeps_and_continues(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    env = _setup_polling_env(
+        tmp_path,
+        monkeypatch,
+        ["--max-hours", "0.05", "--poll-interval", "60", "--max-issues", "5"],
+    )
+    fetch_calls = 0
+
+    def flaky_fetch(_project: str, limit: int = 50) -> list[SonarIssue]:
+        nonlocal fetch_calls
+        fetch_calls += 1
+        if fetch_calls == 1:
+            raise ConnectionError("wifi outage")
+        return []
+
+    monkeypatch.setattr(main_mod, "fetch_open_python_issues", flaky_fetch)
+
+    with caplog.at_level(logging.INFO, logger=main_mod.__name__):
+        main_mod.main()
+
+    # max_hours=0.05 -> 180s deadline; poll_interval=60s -> 3 polls at t=0, 60, 120
+    assert fetch_calls == 3
+    assert env["sleeps"] == [60, 60, 60]
+    assert any(
+        r.levelno == logging.WARNING and "wifi outage" in r.getMessage()
+        for r in caplog.records
+    )
+
+
+def test_polling_empty_pending_logs_standby_heartbeat_until_deadline(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    env = _setup_polling_env(
+        tmp_path,
+        monkeypatch,
+        ["--max-hours", "0.05", "--poll-interval", "70", "--max-issues", "5"],
+    )
+    fetch_calls = 0
+
+    def empty_fetch(_project: str, limit: int = 50) -> list[SonarIssue]:
+        nonlocal fetch_calls
+        fetch_calls += 1
+        return []
+
+    monkeypatch.setattr(main_mod, "fetch_open_python_issues", empty_fetch)
+
+    with caplog.at_level(logging.INFO, logger=main_mod.__name__):
+        main_mod.main()
+
+    # max_hours=0.05 -> 180s deadline; sleeps should be 70, 70, 40 (clamped to remaining)
+    assert fetch_calls == 3
+    assert env["sleeps"] == [70, 70, 40]
+    heartbeats = [
+        r.getMessage()
+        for r in caplog.records
+        if r.levelno == logging.INFO and "Standby heartbeat" in r.getMessage()
+    ]
+    assert len(heartbeats) == 3
+    assert "next poll in 70s (remaining shift: 3m)" in heartbeats[0]
+    assert "next poll in 40s (remaining shift: 0m)" in heartbeats[2]
+
+
+def test_polling_stays_alive_after_max_issues_reached(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    env = _setup_polling_env(
+        tmp_path,
+        monkeypatch,
+        ["--max-hours", "0.05", "--poll-interval", "60", "--max-issues", "1"],
+    )
+    issue = SonarIssue("k_one", "a.py", 1, "python:S100", "msg", "MAJOR")
+    fetch_calls = 0
+    process_calls = 0
+
+    def fake_fetch(_project: str, limit: int = 50) -> list[SonarIssue]:
+        nonlocal fetch_calls
+        fetch_calls += 1
+        return [issue]
+
+    def fake_process(**_kwargs) -> IssueRecord:
+        nonlocal process_calls
+        process_calls += 1
+        return IssueRecord(
+            key=issue.key,
+            rule=issue.rule,
+            file_path=issue.file_path,
+            line=issue.line,
+            status="FIXED",
+            branch=issue.branch_name,
+            attempts=1,
+            duration_sec=1.0,
+        )
+
+    monkeypatch.setattr(main_mod, "fetch_open_python_issues", fake_fetch)
+    monkeypatch.setattr(main_mod, "process_issue", fake_process)
+
+    with caplog.at_level(logging.INFO, logger=main_mod.__name__):
+        main_mod.main()
+
+    assert process_calls == 1
+    assert fetch_calls == 1
+    assert env["sleeps"] == [60, 60, 60]
+    heartbeats = [
+        r.getMessage()
+        for r in caplog.records
+        if "Standby heartbeat" in r.getMessage()
+    ]
+    assert len(heartbeats) == 3
+
+
+def test_process_issue_unexpected_error_rolls_back_and_continues(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    _setup_polling_env(
+        tmp_path,
+        monkeypatch,
+        ["--max-hours", "0.05", "--poll-interval", "0", "--max-issues", "5"],
+    )
+    bad = SonarIssue("k_bad", "a.py", 1, "python:S100", "bad", "BLOCKER")
+    good = SonarIssue("k_good", "b.py", 2, "python:S200", "good", "MAJOR")
+    rollbacks: list[str] = []
+    attempted_order: list[str] = []
+
+    monkeypatch.setattr(main_mod, "fetch_open_python_issues", lambda *_a, **_kw: [bad, good])
+    monkeypatch.setattr(
+        main_mod,
+        "rollback_branch",
+        lambda _repo, _base, branch: rollbacks.append(branch),
+    )
+
+    def fake_process(**kwargs) -> IssueRecord:
+        issue: SonarIssue = kwargs["issue"]
+        attempted_order.append(issue.key)
+        if issue.key == "k_bad":
+            raise RuntimeError("boom")
+        return IssueRecord(
+            key=issue.key,
+            rule=issue.rule,
+            file_path=issue.file_path,
+            line=issue.line,
+            status="FIXED",
+            branch=issue.branch_name,
+            attempts=1,
+            duration_sec=1.0,
+        )
+
+    monkeypatch.setattr(main_mod, "process_issue", fake_process)
+
+    with caplog.at_level(logging.ERROR, logger=main_mod.__name__):
+        main_mod.main()
+
+    assert attempted_order == ["k_bad", "k_good"]
+    assert rollbacks == [bad.branch_name]
+    assert any("Unexpected error processing issue k_bad" in r.getMessage() for r in caplog.records)

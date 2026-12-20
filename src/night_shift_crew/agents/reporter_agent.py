@@ -13,6 +13,8 @@ from pathlib import Path
 
 import httpx
 
+from night_shift_crew.utils import is_retryable_http_error, retry_with_backoff
+
 IST = timezone(timedelta(hours=5, minutes=30), "IST")
 SLACK_WEBHOOK_PREFIX = "https://hooks.slack.com/services/"
 logger = logging.getLogger(__name__)
@@ -42,7 +44,7 @@ def _status_banner(fixed_count: int, failed_count: int) -> str:
     )
 
 
-def _format_cell(text: str, limit: int = 120) -> str:
+def _format_cell(text: str, limit: int = 300) -> str:
     cleaned = " ".join(text.splitlines()).strip().replace("|", "\\|")
     if len(cleaned) > limit:
         return cleaned[: limit - 1] + "…"
@@ -218,12 +220,20 @@ def send_slack_summary(
             lines.append(f"• `{r['rule']}` (`{r['file_path']}:{r['line']}`) — {target}")
 
     payload = {"text": "\n".join(lines)}
-    transport = httpx.HTTPTransport(local_address="0.0.0.0", retries=2)
-    try:
+
+    def _post() -> bool:
+        transport = httpx.HTTPTransport(local_address="0.0.0.0", retries=0)
         with httpx.Client(timeout=10.0, transport=transport) as client:
             resp = client.post(url, json=payload)
             resp.raise_for_status()
             return resp.is_success
+
+    try:
+        return retry_with_backoff(
+            _post,
+            retryable_exceptions=(httpx.TransportError, httpx.HTTPStatusError),
+            should_retry=is_retryable_http_error,
+        )
     except Exception as exc:
         logger.warning("Failed to send Slack morning report notification: %s", exc)
         return False

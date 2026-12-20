@@ -11,6 +11,8 @@ from dataclasses import dataclass
 import httpx
 from omega_client import traced
 
+from night_shift_crew.utils import is_retryable_http_error, retry_with_backoff
+
 SONAR_API = "https://sonarcloud.io/api/issues/search"
 
 SEVERITY_PRIORITY: dict[str, int] = {
@@ -64,11 +66,19 @@ def fetch_open_python_issues(project_key: str, limit: int = 50) -> list[SonarIss
         "languages": "py",
         "ps": min(limit, 100),
     }
-    transport = httpx.HTTPTransport(local_address="0.0.0.0", retries=3)
-    with httpx.Client(timeout=30.0, transport=transport) as client:
-        resp = client.get(SONAR_API, params=params)
-        resp.raise_for_status()
-        raw_issues = resp.json().get("issues", [])
+    def _fetch() -> dict:
+        transport = httpx.HTTPTransport(local_address="0.0.0.0", retries=0)
+        with httpx.Client(timeout=30.0, transport=transport) as client:
+            resp = client.get(SONAR_API, params=params)
+            resp.raise_for_status()
+            return resp.json()
+
+    data = retry_with_backoff(
+        _fetch,
+        retryable_exceptions=(httpx.TransportError, httpx.HTTPStatusError),
+        should_retry=is_retryable_http_error,
+    )
+    raw_issues = data.get("issues", [])
 
     issues: list[SonarIssue] = []
     for item in raw_issues:

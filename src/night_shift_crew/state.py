@@ -56,8 +56,9 @@ class StateStore:
                 tmp.unlink(missing_ok=True)
             raise
 
-    def is_processed(self, issue_key: str) -> bool:
-        return issue_key in self._records
+    def is_processed(self, key: str) -> bool:
+        rec = self._records.get(key)
+        return rec is not None and rec.get("status") == "FIXED"
 
     def record(self, rec: IssueRecord) -> None:
         if not rec.timestamp:

@@ -1,0 +1,84 @@
+2026-12-19 14:41:27 IST [INFO] Started new run '20261219_144127' (recorded in /home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/state/active_run.txt)
+2026-12-19 14:41:29 IST [ERROR] Run '20261219_144127' failed with unhandled error; preserving /home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/state/active_run.txt for auto-resume.
+Traceback (most recent call last):
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 101, in map_httpcore_exceptions
+    yield
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 250, in handle_request
+    resp = self._pool.handle_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpcore/_sync/connection_pool.py", line 256, in handle_request
+    raise exc from None
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpcore/_sync/connection_pool.py", line 236, in handle_request
+    response = connection.handle_request(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpcore/_sync/connection.py", line 101, in handle_request
+    raise exc
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpcore/_sync/connection.py", line 78, in handle_request
+    stream = self._connect(request)
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpcore/_sync/connection.py", line 124, in _connect
+    stream = self._network_backend.connect_tcp(**kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpcore/_backends/sync.py", line 207, in connect_tcp
+    with map_exceptions(exc_map):
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py", line 158, in __exit__
+    self.gen.throw(value)
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpcore/_exceptions.py", line 14, in map_exceptions
+    raise to_exc(exc) from exc
+httpcore.ConnectError: [Errno -9] Address family for hostname not supported
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/src/night_shift_crew/main.py", line 285, in main
+    issues = fetch_open_python_issues(args.project, limit=50)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/omega_client/tracing.py", line 1389, in wrapper
+    result = target(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/src/night_shift_crew/agents/scanner_agent.py", line 69, in fetch_open_python_issues
+    resp = client.get(SONAR_API, params=params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpx/_client.py", line 1053, in get
+    return self.request(
+           ^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpx/_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpx/_client.py", line 914, in send
+    response = self._send_handling_auth(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpx/_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpx/_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpx/_client.py", line 1014, in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 249, in handle_request
+    with map_httpcore_exceptions():
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py", line 158, in __exit__
+    self.gen.throw(value)
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 118, in map_httpcore_exceptions
+    raise mapped_exc(message) from exc
+httpx.ConnectError: [Errno -9] Address family for hostname not supported
+2026-12-19 14:44:28 IST [INFO] Resuming interrupted run '20261219_144127' from /home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/state/active_run.txt
+2026-12-19 14:44:28 IST [INFO] HTTP Request: GET https://sonarcloud.io/api/issues/search?componentKeys=Rathan-r-nayak_markdown&resolved=false&languages=py&ps=50 "HTTP/1.1 200 "
+2026-12-19 14:44:28 IST [INFO] [Run 20261219_144127] Found 12 open Python issues (12 unprocessed, sorted by severity).
+2026-12-19 14:44:28 IST [INFO] ======================================================================
+2026-12-19 14:44:28 IST [INFO] Target Issue [BLOCKER]: [python:S3516] markdown/extensions/attr_list.py:182
+2026-12-19 14:44:28 IST [INFO] Message: Refactor this method to not always return the same value.
+2026-12-19 14:44:28 IST [INFO] --- Attempt 1/2 ---
+2026-12-19 14:45:01 IST [INFO] --- Attempt 2/2 ---
+2026-12-19 14:47:01 IST [WARNING] ROLLBACK (FAILED): Tirion exited with code 1
+2026-12-19 14:47:01 IST [INFO] ======================================================================
+2026-12-19 14:47:01 IST [INFO] Target Issue [BLOCKER]: [python:S930] markdown/treeprocessors.py:286
+2026-12-19 14:47:01 IST [INFO] Message: Remove 1 unexpected arguments; 'handleMatch' expects 1 positional arguments.
+2026-12-19 14:47:01 IST [INFO] --- Attempt 1/2 ---
+2026-12-19 14:47:32 IST [INFO] --- Attempt 2/2 ---
+2026-12-19 14:47:52 IST [WARNING] ROLLBACK (FAILED): FAILED (errors=542, skipped=92)
+2026-12-19 14:47:52 IST [INFO] Shift complete. Report: /home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/reports/morning_report.md | Omega trace: /home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/runs/20261219_144127/omega_trace.json | Log: /home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/runs/20261219_144127/run.log

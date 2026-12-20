@@ -1,0 +1,332 @@
+2026-12-19 23:59:47 IST | INFO | main.py:277 | Started new run '20261219_235947' (recorded in /home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/state/active_run.txt)
+2026-12-19 23:59:49 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (12 unprocessed, sorted by severity).
+2026-12-19 23:59:49 IST | INFO | main.py:106 | ======================================================================
+2026-12-19 23:59:49 IST | INFO | main.py:107 | Target Issue [BLOCKER]: [python:S3516] markdown/extensions/attr_list.py:182
+2026-12-19 23:59:49 IST | INFO | main.py:114 | Message: Refactor this method to not always return the same value.
+2026-12-19 23:59:49 IST | INFO | main.py:127 | --- Attempt 1/3 ---
+2026-12-20 00:01:50 IST | WARNING | main.py:196 | ROLLBACK (TIMED_OUT): Tirion timed out after 121s
+2026-12-20 00:01:50 IST | INFO | main.py:106 | ======================================================================
+2026-12-20 00:01:50 IST | INFO | main.py:107 | Target Issue [BLOCKER]: [python:S930] markdown/treeprocessors.py:286
+2026-12-20 00:01:50 IST | INFO | main.py:114 | Message: Remove 1 unexpected arguments; 'handleMatch' expects 1 positional arguments.
+2026-12-20 00:01:50 IST | INFO | main.py:127 | --- Attempt 1/3 ---
+2026-12-20 00:03:51 IST | WARNING | main.py:196 | ROLLBACK (TIMED_OUT): Tirion timed out after 121s
+2026-12-20 00:03:51 IST | INFO | main.py:106 | ======================================================================
+2026-12-20 00:03:51 IST | INFO | main.py:107 | Target Issue [CRITICAL]: [python:S5779] tools/superfences_formaters.py:55
+2026-12-20 00:03:51 IST | INFO | main.py:114 | Message: Don't use assert inside a try-except that catches AssertionError.
+2026-12-20 00:03:51 IST | INFO | main.py:127 | --- Attempt 1/3 ---
+2026-12-20 00:05:52 IST | WARNING | main.py:196 | ROLLBACK (TIMED_OUT): Tirion timed out after 121s
+2026-12-20 00:05:52 IST | INFO | main.py:106 | ======================================================================
+2026-12-20 00:05:52 IST | INFO | main.py:107 | Target Issue [CRITICAL]: [python:S8510] markdown/extensions/footnotes.py:449
+2026-12-20 00:05:52 IST | INFO | main.py:114 | Message: Rename this loop variable; it shadows the outer loop variable "link".
+2026-12-20 00:05:52 IST | INFO | main.py:127 | --- Attempt 1/3 ---
+2026-12-20 00:07:53 IST | WARNING | main.py:196 | ROLLBACK (TIMED_OUT): Tirion timed out after 120s
+2026-12-20 00:07:53 IST | INFO | main.py:106 | ======================================================================
+2026-12-20 00:07:53 IST | INFO | main.py:107 | Target Issue [MAJOR]: [python:S8786] markdown/extensions/footnotes.py:285
+2026-12-20 00:07:53 IST | INFO | main.py:114 | Message: Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+2026-12-20 00:07:53 IST | INFO | main.py:127 | --- Attempt 1/3 ---
+2026-12-20 00:09:54 IST | WARNING | main.py:196 | ROLLBACK (TIMED_OUT): Tirion timed out after 120s
+2026-12-20 00:09:54 IST | INFO | main.py:106 | ======================================================================
+2026-12-20 00:09:54 IST | INFO | main.py:107 | Target Issue [MAJOR]: [python:S8786] markdown/extensions/abbr.py:145
+2026-12-20 00:09:54 IST | INFO | main.py:114 | Message: Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+2026-12-20 00:09:54 IST | INFO | main.py:127 | --- Attempt 1/3 ---
+2026-12-20 00:11:55 IST | WARNING | main.py:196 | ROLLBACK (TIMED_OUT): Tirion timed out after 120s
+2026-12-20 00:11:55 IST | INFO | main.py:106 | ======================================================================
+2026-12-20 00:11:55 IST | INFO | main.py:107 | Target Issue [MAJOR]: [python:S8786] markdown/blockprocessors.py:591
+2026-12-20 00:11:55 IST | INFO | main.py:114 | Message: Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+2026-12-20 00:11:55 IST | INFO | main.py:127 | --- Attempt 1/3 ---
+2026-12-20 00:13:56 IST | WARNING | main.py:196 | ROLLBACK (TIMED_OUT): Tirion timed out after 121s
+2026-12-20 00:13:56 IST | INFO | main.py:106 | ======================================================================
+2026-12-20 00:13:56 IST | INFO | main.py:107 | Target Issue [MAJOR]: [python:S8786] markdown/extensions/footnotes.py:293
+2026-12-20 00:13:56 IST | INFO | main.py:114 | Message: Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+2026-12-20 00:13:56 IST | INFO | main.py:127 | --- Attempt 1/3 ---
+2026-12-20 00:15:57 IST | WARNING | main.py:196 | ROLLBACK (TIMED_OUT): Tirion timed out after 121s
+2026-12-20 00:15:57 IST | INFO | main.py:106 | ======================================================================
+2026-12-20 00:15:57 IST | INFO | main.py:107 | Target Issue [MAJOR]: [python:S8786] markdown/extensions/legacy_attrs.py:43
+2026-12-20 00:15:57 IST | INFO | main.py:114 | Message: Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+2026-12-20 00:15:57 IST | INFO | main.py:127 | --- Attempt 1/3 ---
+2026-12-20 00:17:58 IST | WARNING | main.py:196 | ROLLBACK (TIMED_OUT): Tirion timed out after 121s
+2026-12-20 00:17:58 IST | INFO | main.py:106 | ======================================================================
+2026-12-20 00:17:58 IST | INFO | main.py:107 | Target Issue [MAJOR]: [python:S8786] markdown/extensions/tables.py:42
+2026-12-20 00:17:58 IST | INFO | main.py:114 | Message: Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+2026-12-20 00:17:58 IST | INFO | main.py:127 | --- Attempt 1/3 ---
+2026-12-20 00:19:59 IST | WARNING | main.py:196 | ROLLBACK (TIMED_OUT): Tirion timed out after 120s
+2026-12-20 00:19:59 IST | INFO | main.py:106 | ======================================================================
+2026-12-20 00:19:59 IST | INFO | main.py:107 | Target Issue [MAJOR]: [python:S8786] markdown/preprocessors.py:74
+2026-12-20 00:19:59 IST | INFO | main.py:114 | Message: Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+2026-12-20 00:19:59 IST | INFO | main.py:127 | --- Attempt 1/3 ---
+2026-12-20 00:22:00 IST | WARNING | main.py:196 | ROLLBACK (TIMED_OUT): Tirion timed out after 121s
+2026-12-20 00:22:00 IST | INFO | main.py:106 | ======================================================================
+2026-12-20 00:22:00 IST | INFO | main.py:107 | Target Issue [MAJOR]: [python:S8786] markdown/extensions/wikilinks.py:33
+2026-12-20 00:22:00 IST | INFO | main.py:114 | Message: Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+2026-12-20 00:22:00 IST | INFO | main.py:127 | --- Attempt 1/3 ---
+2026-12-20 00:24:01 IST | WARNING | main.py:196 | ROLLBACK (TIMED_OUT): Tirion timed out after 121s
+2026-12-20 00:24:02 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 00:24:02 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 00:29:20 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 00:29:20 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 00:34:26 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 00:34:26 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 00:39:32 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 00:39:32 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 00:44:32 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 00:44:32 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 00:49:45 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 00:49:45 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 00:54:51 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 00:54:51 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 00:59:52 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 00:59:52 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 01:04:59 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 01:04:59 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 01:10:04 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 01:10:04 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 01:15:05 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 01:15:05 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 01:20:10 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 01:20:10 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 01:25:16 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 01:25:16 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 01:30:18 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 01:30:18 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 01:35:19 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 01:35:19 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 01:40:19 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 01:40:19 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 01:45:20 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 01:45:20 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 01:50:21 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 01:50:21 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 01:55:23 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 01:55:23 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 02:00:24 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 02:00:24 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 02:05:32 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 02:05:32 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 02:10:37 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 02:10:37 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 02:15:43 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 02:15:43 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 02:20:45 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 02:20:45 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 02:25:51 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 02:25:51 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 02:31:01 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 02:31:01 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 02:36:09 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 02:36:09 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 02:41:10 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 02:41:10 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 02:46:17 IST | ERROR | main.py:351 | Run '20261219_235947' failed with unhandled error; preserving /home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/state/active_run.txt for auto-resume.
+Traceback (most recent call last):
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 101, in map_httpcore_exceptions
+    yield
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 250, in handle_request
+    resp = self._pool.handle_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpcore/_sync/connection_pool.py", line 256, in handle_request
+    raise exc from None
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpcore/_sync/connection_pool.py", line 236, in handle_request
+    response = connection.handle_request(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpcore/_sync/connection.py", line 101, in handle_request
+    raise exc
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpcore/_sync/connection.py", line 78, in handle_request
+    stream = self._connect(request)
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpcore/_sync/connection.py", line 124, in _connect
+    stream = self._network_backend.connect_tcp(**kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpcore/_backends/sync.py", line 207, in connect_tcp
+    with map_exceptions(exc_map):
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py", line 158, in __exit__
+    self.gen.throw(value)
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpcore/_exceptions.py", line 14, in map_exceptions
+    raise to_exc(exc) from exc
+httpcore.ConnectError: [Errno -3] Temporary failure in name resolution
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/src/night_shift_crew/main.py", line 299, in main
+    issues = fetch_open_python_issues(args.project, limit=50)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/omega_client/tracing.py", line 1389, in wrapper
+    result = target(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/src/night_shift_crew/agents/scanner_agent.py", line 69, in fetch_open_python_issues
+    resp = client.get(SONAR_API, params=params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpx/_client.py", line 1053, in get
+    return self.request(
+           ^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpx/_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpx/_client.py", line 914, in send
+    response = self._send_handling_auth(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpx/_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpx/_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpx/_client.py", line 1014, in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 249, in handle_request
+    with map_httpcore_exceptions():
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py", line 158, in __exit__
+    self.gen.throw(value)
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 118, in map_httpcore_exceptions
+    raise mapped_exc(message) from exc
+httpx.ConnectError: [Errno -3] Temporary failure in name resolution
+2026-12-20 02:47:17 IST | INFO | main.py:273 | Resuming interrupted run '20261219_235947' from /home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/state/active_run.txt
+2026-12-20 02:47:23 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 02:47:23 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 02:52:24 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 02:52:24 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 02:57:26 IST | ERROR | main.py:351 | Run '20261219_235947' failed with unhandled error; preserving /home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/state/active_run.txt for auto-resume.
+Traceback (most recent call last):
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 101, in map_httpcore_exceptions
+    yield
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 250, in handle_request
+    resp = self._pool.handle_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpcore/_sync/connection_pool.py", line 256, in handle_request
+    raise exc from None
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpcore/_sync/connection_pool.py", line 236, in handle_request
+    response = connection.handle_request(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpcore/_sync/connection.py", line 101, in handle_request
+    raise exc
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpcore/_sync/connection.py", line 78, in handle_request
+    stream = self._connect(request)
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpcore/_sync/connection.py", line 124, in _connect
+    stream = self._network_backend.connect_tcp(**kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpcore/_backends/sync.py", line 207, in connect_tcp
+    with map_exceptions(exc_map):
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py", line 158, in __exit__
+    self.gen.throw(value)
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpcore/_exceptions.py", line 14, in map_exceptions
+    raise to_exc(exc) from exc
+httpcore.ConnectError: [Errno -3] Temporary failure in name resolution
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/src/night_shift_crew/main.py", line 299, in main
+    issues = fetch_open_python_issues(args.project, limit=50)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/omega_client/tracing.py", line 1389, in wrapper
+    result = target(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/src/night_shift_crew/agents/scanner_agent.py", line 69, in fetch_open_python_issues
+    resp = client.get(SONAR_API, params=params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpx/_client.py", line 1053, in get
+    return self.request(
+           ^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpx/_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpx/_client.py", line 914, in send
+    response = self._send_handling_auth(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpx/_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpx/_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpx/_client.py", line 1014, in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 249, in handle_request
+    with map_httpcore_exceptions():
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rathan-r-nayak/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py", line 158, in __exit__
+    self.gen.throw(value)
+  File "/home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 118, in map_httpcore_exceptions
+    raise mapped_exc(message) from exc
+httpx.ConnectError: [Errno -3] Temporary failure in name resolution
+2026-12-20 02:59:32 IST | INFO | main.py:273 | Resuming interrupted run '20261219_235947' from /home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/state/active_run.txt
+2026-12-20 02:59:38 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 02:59:38 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 03:04:38 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 03:04:38 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 03:09:39 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 03:09:39 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 03:14:44 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 03:14:44 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 03:19:45 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 03:19:45 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 03:24:51 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 03:24:51 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 03:29:57 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 03:29:57 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 03:34:58 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 03:34:58 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 03:40:03 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 03:40:03 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 03:45:04 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 03:45:04 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 03:50:10 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 03:50:10 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 03:55:17 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 03:55:17 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 04:00:23 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 04:00:23 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 04:05:24 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 04:05:24 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 04:10:25 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 04:10:25 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 04:15:25 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 04:15:25 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 04:20:26 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 04:20:26 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 04:25:26 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 04:25:26 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 04:30:32 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 04:30:32 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 04:35:34 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 04:35:34 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 04:40:35 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 04:40:35 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 04:45:36 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 04:45:36 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 04:50:44 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 04:50:44 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 04:55:45 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 04:55:45 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 05:00:47 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 05:00:47 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 05:05:48 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 05:05:48 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 05:10:53 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 05:10:53 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 05:15:59 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 05:15:59 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 05:21:06 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 05:21:06 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 05:26:07 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 05:26:07 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 05:31:08 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 05:31:08 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 05:36:13 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 05:36:13 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 05:41:14 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 05:41:14 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 05:46:20 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 05:46:20 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 05:51:21 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 05:51:21 IST | INFO | main.py:310 | No pending issues. Sleeping 300s before next SonarQube poll...
+2026-12-20 05:56:21 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 05:56:21 IST | INFO | main.py:310 | No pending issues. Sleeping 190s before next SonarQube poll...
+2026-12-20 05:59:32 IST | INFO | main.py:301 | [Run 20261219_235947] Found 12 open Python issues (0 unprocessed, sorted by severity).
+2026-12-20 05:59:32 IST | INFO | main.py:363 | Shift complete. Report: /home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/reports/morning_report.md | Omega trace: /home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/runs/20261219_235947/omega_trace.json | Log: /home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/runs/20261219_235947/run.log

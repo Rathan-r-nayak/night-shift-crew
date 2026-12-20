@@ -1,0 +1,25 @@
+2026-12-19 14:56:46 IST [INFO] Started new run '20261219_145646' (recorded in /home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/state/active_run.txt)
+2026-12-19 14:56:47 IST [INFO] HTTP Request: GET https://sonarcloud.io/api/issues/search?componentKeys=Rathan-r-nayak_markdown&resolved=false&languages=py&ps=50 "HTTP/1.1 200 "
+2026-12-19 14:56:47 IST [INFO] [Run 20261219_145646] Found 12 open Python issues (10 unprocessed, sorted by severity).
+2026-12-19 14:56:47 IST [INFO] ======================================================================
+2026-12-19 14:56:47 IST [INFO] Target Issue [CRITICAL]: [python:S5779] tools/superfences_formaters.py:55
+2026-12-19 14:56:47 IST [INFO] Message: Don't use assert inside a try-except that catches AssertionError.
+2026-12-19 14:56:47 IST [INFO] --- Attempt 1/2 ---
+2026-12-19 14:57:12 IST [INFO] SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S5779-wqSMNdUm'
+2026-12-19 14:57:12 IST [INFO] ======================================================================
+2026-12-19 14:57:12 IST [INFO] Target Issue [CRITICAL]: [python:S8510] markdown/extensions/footnotes.py:449
+2026-12-19 14:57:12 IST [INFO] Message: Rename this loop variable; it shadows the outer loop variable "link".
+2026-12-19 14:57:12 IST [INFO] --- Attempt 1/2 ---
+2026-12-19 14:57:33 IST [INFO] --- Attempt 2/2 ---
+2026-12-19 14:58:30 IST [INFO] SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S8510-wqSMNdUI'
+2026-12-19 14:58:30 IST [INFO] ======================================================================
+2026-12-19 14:58:30 IST [INFO] Target Issue [MAJOR]: [python:S8786] markdown/extensions/footnotes.py:285
+2026-12-19 14:58:30 IST [INFO] Message: Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+2026-12-19 14:58:30 IST [INFO] --- Attempt 1/2 ---
+2026-12-19 15:00:31 IST [WARNING] ROLLBACK (TIMED_OUT): Tirion timed out after 180s
+2026-12-19 15:00:31 IST [INFO] ======================================================================
+2026-12-19 15:00:31 IST [INFO] Target Issue [MAJOR]: [python:S8786] markdown/extensions/abbr.py:145
+2026-12-19 15:00:31 IST [INFO] Message: Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+2026-12-19 15:00:31 IST [INFO] --- Attempt 1/2 ---
+2026-12-19 15:01:03 IST [INFO] SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S8786-wqSMNdUE'
+2026-12-19 15:01:03 IST [INFO] Shift complete. Report: /home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/reports/morning_report.md | Omega trace: /home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/runs/20261219_145646/omega_trace.json | Log: /home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/runs/20261219_145646/run.log

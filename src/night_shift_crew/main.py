@@ -135,8 +135,19 @@ def process_issue(
             except subprocess.TimeoutExpired as exc:
                 status = "TIMED_OUT"
                 timeout_sec = int(exc.timeout) if exc.timeout else 180
-                previous_error = f"Tirion timed out after {timeout_sec}s"
-                break
+                previous_error = (
+                    f"Tirion timed out after {timeout_sec}s. "
+                    "Make one minimal, direct edit to the target line without repeated reads."
+                )
+                logger.warning(
+                    "TIMED_OUT (attempt %d/%d): %s",
+                    attempt,
+                    max_retries + 1,
+                    previous_error,
+                )
+                run_cmd(["git", "reset", "--hard", base_branch], cwd=repo)
+                run_cmd(["git", "clean", "-fd"], cwd=repo)
+                continue
 
             if tirion_res.returncode != 0:
                 status = "FAILED"
@@ -292,12 +303,43 @@ def main() -> None:
 
     deadline = time.monotonic() + (args.max_hours * 3600)
     processed_this_run = 0
+    attempted_this_run: set[str] = set()
     completed = False
 
     try:
-        while processed_this_run < args.max_issues and time.monotonic() < deadline:
-            issues = fetch_open_python_issues(args.project, limit=50)
-            pending = triage_issues(issues, state.is_processed)
+        while time.monotonic() < deadline:
+            if processed_this_run >= args.max_issues:
+                if args.poll_interval <= 0:
+                    break
+                remaining = int(deadline - time.monotonic())
+                sleep_for = min(args.poll_interval, max(0, remaining))
+                if sleep_for <= 0:
+                    break
+                logger.info(
+                    "Standby heartbeat: no eligible issues to process; next poll in %ds (remaining shift: %dm)",
+                    sleep_for,
+                    remaining // 60,
+                )
+                time.sleep(sleep_for)
+                continue
+
+            try:
+                issues = fetch_open_python_issues(args.project, limit=50)
+            except Exception as exc:
+                logger.warning(
+                    "Failed to fetch SonarQube issues (%s); will retry on next poll.",
+                    sanitize_log(exc),
+                )
+                if args.poll_interval <= 0:
+                    break
+                remaining = int(deadline - time.monotonic())
+                sleep_for = min(args.poll_interval, max(0, remaining))
+                if sleep_for <= 0:
+                    break
+                time.sleep(sleep_for)
+                continue
+
+            pending = [i for i in triage_issues(issues, state.is_processed) if i.key not in attempted_this_run]
             logger.info("[Run %s] Found %d open Python issues (%d unprocessed, sorted by severity).", safe_run_id, len(issues), len(pending))
 
             if not pending:
@@ -307,24 +349,45 @@ def main() -> None:
                 sleep_for = min(args.poll_interval, max(0, remaining))
                 if sleep_for <= 0:
                     break
-                logger.info("No pending issues. Sleeping %ds before next SonarQube poll...", sleep_for)
+                logger.info(
+                    "Standby heartbeat: no eligible issues to process; next poll in %ds (remaining shift: %dm)",
+                    sleep_for,
+                    remaining // 60,
+                )
                 time.sleep(sleep_for)
                 continue
 
             for issue in pending:
                 if processed_this_run >= args.max_issues or time.monotonic() >= deadline:
                     break
-                rec = process_issue(
-                    repo=target_repo,
-                    base_branch=base_branch,
-                    issue=issue,
-                    max_retries=args.retries,
-                    push=args.push,
-                    create_pr=args.pr,
-                    test_cmd=test_cmd,
-                    direct_tirion=args.direct_tirion,
-                )
+                try:
+                    rec = process_issue(
+                        repo=target_repo,
+                        base_branch=base_branch,
+                        issue=issue,
+                        max_retries=args.retries,
+                        push=args.push,
+                        create_pr=args.pr,
+                        test_cmd=test_cmd,
+                        direct_tirion=args.direct_tirion,
+                    )
+                except Exception as exc:
+                    logger.exception(
+                        "Unexpected error processing issue %s; rolling back and continuing shift: %s",
+                        sanitize_log(issue.key),
+                        sanitize_log(exc),
+                    )
+                    try:
+                        rollback_branch(target_repo, base_branch, issue.branch_name)
+                    except Exception:
+                        logger.exception(
+                            "Rollback failed after unexpected error on issue %s.",
+                            sanitize_log(issue.key),
+                        )
+                    attempted_this_run.add(issue.key)
+                    continue
                 state.record(rec)
+                attempted_this_run.add(issue.key)
                 write_morning_report(
                     state.all_records(),
                     report_path,

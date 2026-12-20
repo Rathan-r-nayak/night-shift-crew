@@ -4,6 +4,8 @@ import json
 import os
 from pathlib import Path
 
+import pytest
+
 from night_shift_crew.state import IssueRecord, StateStore
 
 
@@ -110,6 +112,80 @@ def test_persistence_across_restarts(tmp_path: Path) -> None:
 
     restarted = StateStore(state_path)
     assert restarted.is_processed("k1")
-    assert restarted.is_processed("k2")
+    assert not restarted.is_processed("k2")
     assert not restarted.is_processed("k3")
     assert [r["key"] for r in restarted.all_records()] == ["k1", "k2"]
+
+
+@pytest.mark.parametrize(
+    ("status", "expected"),
+    [
+        ("FIXED", True),
+        ("TIMED_OUT", False),
+        ("FAILED", False),
+        ("NO_CHANGES", False),
+        ("GUARDRAIL_REJECTED", False),
+    ],
+)
+def test_is_processed_only_true_for_fixed(
+    tmp_path: Path, status: str, expected: bool
+) -> None:
+    store = StateStore(tmp_path / "night_shift_state.json")
+    store.record(
+        IssueRecord(
+            key="issue_x",
+            rule="python:S100",
+            file_path="pkg/mod.py",
+            line=10,
+            status=status,
+            branch="night-shift/python-S100-issue_x",
+            attempts=1,
+            duration_sec=1.5,
+        )
+    )
+
+    assert store.is_processed("issue_x") is expected
+    assert len(store.all_records()) == 1
+
+
+def test_fixed_record_overwrites_earlier_timed_out_record(tmp_path: Path) -> None:
+    state_path = tmp_path / "night_shift_state.json"
+    store = StateStore(state_path)
+
+    store.record(
+        IssueRecord(
+            key="retry_key",
+            rule="python:S100",
+            file_path="pkg/mod.py",
+            line=12,
+            status="TIMED_OUT",
+            branch="night-shift/python-S100-retry_key",
+            attempts=2,
+            duration_sec=180.0,
+            error="Tirion timed out after 180s.",
+        )
+    )
+    assert not store.is_processed("retry_key")
+
+    store.record(
+        IssueRecord(
+            key="retry_key",
+            rule="python:S100",
+            file_path="pkg/mod.py",
+            line=12,
+            status="FIXED",
+            branch="night-shift/python-S100-retry_key",
+            attempts=1,
+            duration_sec=12.4,
+            diff="--- a/pkg/mod.py\n+++ b/pkg/mod.py\n",
+        )
+    )
+
+    restarted = StateStore(state_path)
+    records = restarted.all_records()
+    assert restarted.is_processed("retry_key")
+    assert len(records) == 1
+    assert records[0]["status"] == "FIXED"
+    assert records[0]["error"] == ""
+    assert records[0]["attempts"] == 1
+    assert records[0]["diff"] == "--- a/pkg/mod.py\n+++ b/pkg/mod.py\n"

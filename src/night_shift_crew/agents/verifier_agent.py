@@ -9,6 +9,7 @@ Also manages isolated git branch lifecycle, crash recovery, rollback, and
 optional push / PR publishing.
 """
 
+import logging
 from pathlib import Path
 import re
 import shutil
@@ -17,9 +18,12 @@ import subprocess
 from omega_client import traced
 
 from night_shift_crew.agents.scanner_agent import SonarIssue
+from night_shift_crew.utils import retry_with_backoff
 
 SUPPRESSION_COMMENT_RE = re.compile(r"#\s*(?:NOSONAR|noqa)\b", re.IGNORECASE)
 BRANCH_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/\-]{0,127}$")
+PR_EXISTS_RE = re.compile(r"already exists", re.IGNORECASE)
+logger = logging.getLogger(__name__)
 
 
 def validate_branch_name(branch: str) -> str:
@@ -155,21 +159,29 @@ def check_diff_guardrails(
         )
 
     diff_text = run_cmd(["git", "diff", *ref_args], cwd=repo, check=True).stdout
+    changed_lines: list[str] = []
     for line in diff_text.splitlines():
-        if line.startswith("+") and not line.startswith("+++"):
+        is_added = line.startswith("+") and not line.startswith("+++")
+        is_removed = line.startswith("-") and not line.startswith("---")
+        if is_added:
             match = SUPPRESSION_COMMENT_RE.search(line)
             if match:
                 return (
                     False,
                     f"Anti-cheat violation: added suppression comment '{match.group(0)}' "
-                    f"in line: {line[1:].strip()[:120]}",
+                    f"in line: {line[1:].strip()[:300]}",
                 )
+        if is_added or is_removed:
+            changed_lines.append(line[1:].strip())
+
+    if not any(content and not content.startswith("#") for content in changed_lines):
+        return False, "Comment-only or whitespace-only diff; no functional code changed."
 
     return True, ""
 
 
 @traced(name="gate2_test_suite", kind="tool", capture_output=False)
-def run_pytest(repo: Path, timeout: int = 120, test_cmd: list[str] | None = None) -> tuple[bool, str]:
+def run_pytest(repo: Path, timeout: int = 300, test_cmd: list[str] | None = None) -> tuple[bool, str]:
     """Gate 2: Run the verification test suite."""
     cmd = test_cmd or ["uv", "run", "pytest", "-q", "--tb=short"]
     res = run_cmd(
@@ -210,7 +222,14 @@ def commit_and_publish(
 
     pr_url = ""
     if push:
-        run_cmd(["git", "push", "-u", "origin", issue.branch_name], cwd=repo, check=True)
+        retry_with_backoff(
+            lambda: run_cmd(
+                ["git", "push", "-u", "origin", issue.branch_name],
+                cwd=repo,
+                check=True,
+            ),
+            retryable_exceptions=(subprocess.CalledProcessError, subprocess.TimeoutExpired),
+        )
         if create_pr:
             runner_label = f"`{test_runner}`" if test_runner else "configured test suite"
             pr_body = (
@@ -228,17 +247,60 @@ def commit_and_publish(
                 "### Safety\n"
                 f"- Isolated branch (`{issue.branch_name}`) — base branch untouched."
             )
-            pr_res = run_cmd(
-                [
-                    "gh", "pr", "create",
-                    "--title", f"fix({issue.file_path}): resolve SonarQube {issue.rule}",
-                    "--body", pr_body,
-                ],
-                cwd=repo,
-                check=False,
-            )
-            if pr_res.returncode == 0:
-                pr_url = pr_res.stdout.strip()
+
+            def _create_pr() -> subprocess.CompletedProcess:
+                res = run_cmd(
+                    [
+                        "gh", "pr", "create",
+                        "--title", f"fix({issue.file_path}): resolve SonarQube {issue.rule}",
+                        "--body", pr_body,
+                    ],
+                    cwd=repo,
+                    check=False,
+                )
+                if res.returncode != 0:
+                    detail = f"{res.stderr or ''}\n{res.stdout or ''}".strip()
+                    if PR_EXISTS_RE.search(detail):
+                        return res
+                    raise subprocess.CalledProcessError(
+                        res.returncode,
+                        res.args,
+                        output=res.stdout,
+                        stderr=res.stderr,
+                    )
+                return res
+
+            def _should_retry_pr(exc: BaseException) -> bool:
+                if isinstance(exc, subprocess.CalledProcessError):
+                    detail = f"{exc.stderr or ''}\n{exc.output or ''}"
+                    return not PR_EXISTS_RE.search(detail)
+                return True
+
+            try:
+                pr_res = retry_with_backoff(
+                    _create_pr,
+                    retryable_exceptions=(
+                        subprocess.CalledProcessError,
+                        subprocess.TimeoutExpired,
+                    ),
+                    should_retry=_should_retry_pr,
+                )
+                if pr_res.returncode == 0:
+                    pr_url = pr_res.stdout.strip()
+                else:
+                    detail = (pr_res.stderr or pr_res.stdout or "").strip()
+                    logger.warning(
+                        "PR already exists for branch '%s'; skipping PR creation: %s",
+                        issue.branch_name,
+                        detail,
+                    )
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+                logger.warning(
+                    "Failed to create PR for branch '%s' after retries; "
+                    "keeping verified commit and push: %s",
+                    issue.branch_name,
+                    exc,
+                )
     return pr_url
 
 
