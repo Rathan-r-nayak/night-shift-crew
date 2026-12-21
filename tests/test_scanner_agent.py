@@ -142,3 +142,51 @@ def test_triage_issues_caps_per_rule() -> None:
     assert severities == ["MAJOR", "MINOR"]
 
 
+def test_fetch_open_python_issues_paginates(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen_params: list[dict] = []
+
+    def fake_get(self: httpx.Client, url: str, params: dict) -> httpx.Response:
+        seen_params.append(dict(params))
+        page = params.get("p", 1)
+        if page == 1:
+            batch = [
+                {
+                    "key": f"issue_{i}",
+                    "component": "proj:src/app.py",
+                    "line": i + 1,
+                    "rule": "python:S100",
+                    "message": "Rename function",
+                    "severity": "MAJOR",
+                }
+                for i in range(500)
+            ]
+        else:
+            batch = [
+                {
+                    "key": "issue_500",
+                    "component": "proj:src/app.py",
+                    "line": 501,
+                    "rule": "python:S100",
+                    "message": "Rename function",
+                    "severity": "MAJOR",
+                }
+            ]
+        return httpx.Response(
+            200,
+            request=httpx.Request("GET", url),
+            json={"issues": batch, "total": 501},
+        )
+
+    monkeypatch.setattr(httpx.Client, "get", fake_get)
+
+    issues = fetch_open_python_issues("proj", limit=1500)
+
+    assert len(seen_params) == 2
+    assert seen_params[0]["ps"] == 500
+    assert "p" not in seen_params[0]
+    assert seen_params[1]["p"] == 2
+    assert seen_params[1]["ps"] == 500
+    assert len(issues) == 501
+    assert {issue.key for issue in issues} == {f"issue_{i}" for i in range(501)}
+
+
