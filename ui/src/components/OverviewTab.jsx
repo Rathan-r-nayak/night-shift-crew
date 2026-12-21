@@ -118,7 +118,7 @@ export default function OverviewTab({ runData }) {
           </div>
           <div className="kpi-value text-emerald">{formatUsd(kpis.local_cost_usd)}</div>
           <div className="kpi-sub">
-            RTX 5070 vs. {formatUsd(kpis.estimated_cloud_cost_saved_usd)} saved
+            Local vs. {formatUsd(kpis.estimated_cloud_cost_saved_usd)} saved
           </div>
         </div>
       </div>

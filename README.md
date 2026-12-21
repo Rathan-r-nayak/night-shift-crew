@@ -167,7 +167,9 @@ Tested unattended for **6 hours 12 minutes** against [`Rathan-r-nayak/networkx`]
 
 ### Morning Report, Slack Handoff & Control Center UI
 
-`[PLACEHOLDER: Add 1–2 screenshots of the Control Center Dashboard (Executive Scoreboard / Issue Log / Live Console) — e.g. ![Control Center Dashboard](docs/dashboard.png)]`
+![alt text](image.png)
+![alt text](image-1.png)
+![alt text](image-2.png)
 
 Every completed shift produces:
 - **Local Morning Report ([`reports/morning_report.md`](reports/morning_report.md)):** Plain-English **Shift Handoff** banner, **Executive Scoreboard**, clickable **Issue Log** linking directly to every PR, honest **What Went Wrong** callouts, and collapsible `<details>` unified diffs.
