@@ -401,7 +401,7 @@ def main() -> None:
                 continue
 
             try:
-                issues = fetch_open_python_issues(args.project, limit=50)
+                issues = fetch_open_python_issues(args.project, limit=1500)
             except Exception as exc:
                 logger.warning(
                     "Failed to fetch SonarQube issues (%s); will retry on next poll.",
@@ -415,8 +415,11 @@ def main() -> None:
                     break
                 time.sleep(sleep_for)
                 continue
-
-            pending = [i for i in triage_issues(issues, state.is_processed) if i.key not in attempted_this_run]
+            # Line 419: cap at 10 issues per rule per batch so it doesn't loop on 500 S9000s
+            pending = [
+                i for i in triage_issues(issues, state.is_processed, max_per_rule=10)
+                if i.key not in attempted_this_run
+            ]
             logger.info("[Run %s] Found %d open Python issues (%d unprocessed, sorted by severity).", safe_run_id, len(issues), len(pending))
 
             if not pending:

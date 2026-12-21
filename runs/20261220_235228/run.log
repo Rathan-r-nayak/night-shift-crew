@@ -1,0 +1,413 @@
+2026-12-20 23:52:28 IST | INFO | main.py:353 | Started new run '20261220_235228' (recorded in /home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/state/active_run.txt)
+2026-12-20 23:52:29 IST | INFO | main.py:420 | [Run 20261220_235228] Found 12 open Python issues (4 unprocessed, sorted by severity).
+2026-12-20 23:52:29 IST | INFO | main.py:128 | ======================================================================
+2026-12-20 23:52:29 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S8786] markdown/extensions/abbr.py:145
+2026-12-20 23:52:29 IST | INFO | main.py:136 | Message: Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+2026-12-20 23:52:29 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-20 23:53:49 IST | INFO | main.py:152 | --- Attempt 2/3 ---
+2026-12-21 00:08:57 IST | INFO | main.py:345 | === RESUMING RUN 20261220_235228 (skipping 0 already-processed issues) ===
+2026-12-21 00:08:58 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (50 unprocessed, sorted by severity).
+2026-12-21 00:08:58 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:08:58 IST | INFO | main.py:129 | Target Issue [CRITICAL]: [python:S5779] networkx/utils/tests/test_decorators.py:525
+2026-12-21 00:08:58 IST | INFO | main.py:136 | Message: Don't use assert inside a try-except that catches AssertionError.
+2026-12-21 00:08:58 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:09:28 IST | WARNING | main.py:212 | GATE 1 REJECTED (attempt 1/3): Excessive deletions: 511 deleted lines exceed max_deletions=50.
+2026-12-21 00:09:28 IST | INFO | main.py:152 | --- Attempt 2/3 ---
+2026-12-21 00:10:09 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S5779-hyAgGkpC'
+2026-12-21 00:10:09 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:10:09 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S2201] benchmarks/benchmarks/benchmark_ismags.py:17
+2026-12-21 00:10:09 IST | INFO | main.py:136 | Message: The return value of "sum" must be used.
+2026-12-21 00:10:09 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:10:45 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S2201-hyAgGkpI'
+2026-12-21 00:10:45 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:10:45 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/readwrite/tests/test_gexf.py:324
+2026-12-21 00:10:45 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:10:45 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:11:25 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGklb'
+2026-12-21 00:11:25 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:11:25 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/algorithms/tests/test_distance_measures.py:605
+2026-12-21 00:11:25 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:11:25 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:12:03 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGkf1'
+2026-12-21 00:12:03 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:12:03 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/algorithms/tests/test_distance_measures.py:619
+2026-12-21 00:12:03 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:12:03 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:12:43 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGkf2'
+2026-12-21 00:12:43 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:12:43 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/algorithms/tests/test_distance_measures.py:623
+2026-12-21 00:12:43 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:12:43 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:13:19 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGkf3'
+2026-12-21 00:13:19 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:13:19 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S1764] networkx/convert_matrix.py:1288
+2026-12-21 00:13:19 IST | INFO | main.py:136 | Message: Correct one of the identical sub-expressions on both sides of operator "!=".
+2026-12-21 00:13:19 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:14:37 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S1764-hyAgGkow'
+2026-12-21 00:14:37 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:14:37 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S1764] networkx/convert_matrix.py:1289
+2026-12-21 00:14:37 IST | INFO | main.py:136 | Message: Correct one of the identical sub-expressions on both sides of operator "==".
+2026-12-21 00:14:37 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:15:57 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S1764-hyAgGkox'
+2026-12-21 00:15:57 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:15:57 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/algorithms/tests/test_cycles.py:733
+2026-12-21 00:15:57 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:15:57 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:16:36 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGke5'
+2026-12-21 00:16:36 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:16:36 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/algorithms/tests/test_cycles.py:822
+2026-12-21 00:16:36 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:16:37 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:17:23 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGke6'
+2026-12-21 00:17:23 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:17:23 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/algorithms/tests/test_cycles.py:832
+2026-12-21 00:17:23 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:17:23 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:17:59 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGke7'
+2026-12-21 00:17:59 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:17:59 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/algorithms/tests/test_threshold.py:263
+2026-12-21 00:17:59 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:17:59 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:18:38 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGke4'
+2026-12-21 00:18:38 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:18:38 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/generators/tests/test_degree_seq.py:151
+2026-12-21 00:18:38 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:18:38 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:19:11 IST | INFO | main.py:152 | --- Attempt 2/3 ---
+2026-12-21 00:19:53 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGkjg'
+2026-12-21 00:19:53 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:19:53 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/generators/tests/test_degree_seq.py:162
+2026-12-21 00:19:53 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:19:53 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:20:38 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGkjh'
+2026-12-21 00:20:38 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:20:38 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/generators/tests/test_degree_seq.py:165
+2026-12-21 00:20:38 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:20:38 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:21:20 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGkji'
+2026-12-21 00:21:20 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:21:20 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/generators/tests/test_spectral_graph_forge.py:46
+2026-12-21 00:21:20 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:21:20 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:21:57 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGkj1'
+2026-12-21 00:21:57 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:21:57 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/algorithms/shortest_paths/tests/test_dense.py:248
+2026-12-21 00:21:57 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:21:57 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:23:19 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGkih'
+2026-12-21 00:23:19 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:23:19 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/algorithms/shortest_paths/tests/test_dense.py:252
+2026-12-21 00:23:19 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:23:19 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:24:35 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGkii'
+2026-12-21 00:24:35 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:24:35 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/algorithms/shortest_paths/tests/test_dense.py:255
+2026-12-21 00:24:35 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:24:35 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:25:25 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGkij'
+2026-12-21 00:25:25 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:25:25 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/algorithms/shortest_paths/tests/test_dense.py:258
+2026-12-21 00:25:25 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:25:25 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:26:17 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGkik'
+2026-12-21 00:26:17 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:26:17 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/algorithms/shortest_paths/tests/test_dense.py:261
+2026-12-21 00:26:17 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:26:17 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:26:55 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGkil'
+2026-12-21 00:26:55 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:26:55 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/algorithms/shortest_paths/tests/test_dense.py:265
+2026-12-21 00:26:55 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:26:55 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:27:46 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGkim'
+2026-12-21 00:27:46 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:27:46 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/algorithms/shortest_paths/tests/test_dense.py:270
+2026-12-21 00:27:46 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:27:46 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:28:24 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGkin'
+2026-12-21 00:28:24 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:28:24 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/algorithms/shortest_paths/tests/test_dense.py:279
+2026-12-21 00:28:24 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:28:24 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:29:03 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGkio'
+2026-12-21 00:29:03 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:29:03 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/algorithms/shortest_paths/tests/test_dense_numpy.py:94
+2026-12-21 00:29:03 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:29:03 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:30:17 IST | WARNING | main.py:245 | ROLLBACK (NO_CHANGES): Tirion made no file changes
+2026-12-21 00:30:17 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:30:17 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/algorithms/shortest_paths/tests/test_dense_numpy.py:98
+2026-12-21 00:30:17 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:30:17 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:31:08 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGkia'
+2026-12-21 00:31:08 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:31:08 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/algorithms/shortest_paths/tests/test_dense_numpy.py:101
+2026-12-21 00:31:08 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:31:08 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:32:07 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGkib'
+2026-12-21 00:32:07 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:32:07 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/algorithms/shortest_paths/tests/test_dense_numpy.py:104
+2026-12-21 00:32:07 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:32:07 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:32:53 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGkic'
+2026-12-21 00:32:53 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:32:53 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/algorithms/shortest_paths/tests/test_dense_numpy.py:107
+2026-12-21 00:32:53 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:32:53 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:34:51 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGkid'
+2026-12-21 00:34:51 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:34:51 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/algorithms/shortest_paths/tests/test_dense_numpy.py:111
+2026-12-21 00:34:51 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:34:51 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:35:25 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGkie'
+2026-12-21 00:35:25 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:35:25 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/algorithms/shortest_paths/tests/test_dense_numpy.py:116
+2026-12-21 00:35:25 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:35:25 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:36:03 IST | INFO | main.py:152 | --- Attempt 2/3 ---
+2026-12-21 00:36:44 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGkif'
+2026-12-21 00:36:44 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:36:44 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/algorithms/shortest_paths/tests/test_dense_numpy.py:126
+2026-12-21 00:36:44 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:36:44 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:37:20 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGkig'
+2026-12-21 00:37:20 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:37:20 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/algorithms/tests/test_distance_measures.py:79
+2026-12-21 00:37:20 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:37:20 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:37:53 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGkfx'
+2026-12-21 00:37:53 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:37:53 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/utils/tests/test_random_sequence.py:33
+2026-12-21 00:37:53 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:37:53 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:38:26 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGko8'
+2026-12-21 00:38:26 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:38:26 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/utils/tests/test_random_sequence.py:34
+2026-12-21 00:38:26 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:38:26 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:39:03 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGko9'
+2026-12-21 00:39:03 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:39:03 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/utils/tests/test_random_sequence.py:42
+2026-12-21 00:39:03 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:39:03 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:39:46 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGko-'
+2026-12-21 00:39:47 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:39:47 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S1763] networkx/generators/nonisomorphic_trees.py:66
+2026-12-21 00:39:47 IST | INFO | main.py:136 | Message: Delete this unreachable code or refactor the code to make it reachable.
+2026-12-21 00:39:47 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:40:22 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S1763-hyAgGklE'
+2026-12-21 00:40:22 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:40:22 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/generators/tests/test_random_graphs.py:163
+2026-12-21 00:40:22 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:40:22 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:41:08 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGkj4'
+2026-12-21 00:41:08 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:41:08 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/generators/tests/test_random_graphs.py:164
+2026-12-21 00:41:08 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:41:08 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:41:45 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGkj5'
+2026-12-21 00:41:45 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:41:45 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/generators/tests/test_random_graphs.py:165
+2026-12-21 00:41:45 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:41:45 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:42:38 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGkj6'
+2026-12-21 00:42:38 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:42:38 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/algorithms/tests/test_threshold.py:65
+2026-12-21 00:42:38 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:42:38 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:43:16 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGkeu'
+2026-12-21 00:43:16 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:43:16 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/algorithms/tests/test_threshold.py:73
+2026-12-21 00:43:16 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:43:16 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:44:00 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGkev'
+2026-12-21 00:44:00 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:44:00 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/algorithms/tests/test_threshold.py:84
+2026-12-21 00:44:00 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:44:00 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:44:32 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGkew'
+2026-12-21 00:44:32 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:44:32 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/algorithms/tests/test_threshold.py:122
+2026-12-21 00:44:32 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:44:32 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:45:13 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGkex'
+2026-12-21 00:45:13 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:45:13 IST | INFO | main.py:129 | Target Issue [MAJOR]: [python:S9000] networkx/algorithms/tests/test_threshold.py:123
+2026-12-21 00:45:13 IST | INFO | main.py:136 | Message: Prefer the context manager form: wrap the raising code in "with pytest.raises(...)".
+2026-12-21 00:45:13 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:45:48 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S9000-hyAgGkey'
+2026-12-21 00:45:48 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:45:48 IST | INFO | main.py:129 | Target Issue [MINOR]: [python:S5332] networkx/readwrite/gexf.py:307
+2026-12-21 00:45:48 IST | INFO | main.py:136 | Message: Using HTTP protocol is insecure. Use HTTPS instead.
+2026-12-21 00:45:48 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:46:25 IST | INFO | main.py:152 | --- Attempt 2/3 ---
+2026-12-21 00:48:26 IST | WARNING | main.py:173 | TIMED_OUT (attempt 2/3): Tirion timed out after 120s. Make one minimal, direct edit to the target line without repeated reads.
+2026-12-21 00:48:26 IST | INFO | main.py:152 | --- Attempt 3/3 ---
+2026-12-21 00:49:15 IST | WARNING | main.py:245 | ROLLBACK (FAILED): 1 failed, 8192 passed, 390 skipped, 741 xfailed in 12.52s
+2026-12-21 00:49:15 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:49:15 IST | INFO | main.py:129 | Target Issue [MINOR]: [python:S5332] networkx/readwrite/gexf.py:308
+2026-12-21 00:49:15 IST | INFO | main.py:136 | Message: Using HTTP protocol is insecure. Use HTTPS instead.
+2026-12-21 00:49:15 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:51:15 IST | WARNING | main.py:173 | TIMED_OUT (attempt 1/3): Tirion timed out after 120s. Make one minimal, direct edit to the target line without repeated reads.
+2026-12-21 00:51:15 IST | INFO | main.py:152 | --- Attempt 2/3 ---
+2026-12-21 00:52:03 IST | INFO | main.py:152 | --- Attempt 3/3 ---
+2026-12-21 00:52:51 IST | WARNING | main.py:245 | ROLLBACK (NO_CHANGES): Tirion made no file changes
+2026-12-21 00:52:51 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:52:51 IST | INFO | main.py:129 | Target Issue [MINOR]: [python:S5332] networkx/readwrite/gexf.py:309
+2026-12-21 00:52:51 IST | INFO | main.py:136 | Message: Using HTTP protocol is insecure. Use HTTPS instead.
+2026-12-21 00:52:51 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:53:27 IST | INFO | main.py:152 | --- Attempt 2/3 ---
+2026-12-21 00:55:28 IST | WARNING | main.py:173 | TIMED_OUT (attempt 2/3): Tirion timed out after 120s. Make one minimal, direct edit to the target line without repeated reads.
+2026-12-21 00:55:28 IST | INFO | main.py:152 | --- Attempt 3/3 ---
+2026-12-21 00:56:17 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S5332-hyAgGkln'
+2026-12-21 00:56:17 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:56:17 IST | INFO | main.py:129 | Target Issue [MINOR]: [python:S5332] networkx/readwrite/gexf.py:312
+2026-12-21 00:56:17 IST | INFO | main.py:136 | Message: Using HTTP protocol is insecure. Use HTTPS instead.
+2026-12-21 00:56:17 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:56:59 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S5332-hyAgGklo'
+2026-12-21 00:56:59 IST | INFO | main.py:128 | ======================================================================
+2026-12-21 00:56:59 IST | INFO | main.py:129 | Target Issue [MINOR]: [python:S5332] networkx/readwrite/gexf.py:313
+2026-12-21 00:56:59 IST | INFO | main.py:136 | Message: Using HTTP protocol is insecure. Use HTTPS instead.
+2026-12-21 00:56:59 IST | INFO | main.py:152 | --- Attempt 1/3 ---
+2026-12-21 00:57:46 IST | INFO | main.py:152 | --- Attempt 2/3 ---
+2026-12-21 00:58:55 IST | INFO | main.py:233 | SUCCESS: 3-Gate verified fix on branch 'night-shift/python-S5332-hyAgGklp'
+2026-12-21 00:58:55 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 00:58:55 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 322m)
+2026-12-21 01:03:56 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 01:03:56 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 317m)
+2026-12-21 01:08:58 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 01:08:58 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 311m)
+2026-12-21 01:14:03 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 01:14:03 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 306m)
+2026-12-21 01:19:13 IST | WARNING | utils.py:42 | Network error ([Errno -3] Temporary failure in name resolution); retrying in 5s (attempt 1/4)
+2026-12-21 01:19:19 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 01:19:19 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 301m)
+2026-12-21 01:24:26 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 01:24:26 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 296m)
+2026-12-21 01:29:32 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 01:29:32 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 291m)
+2026-12-21 01:34:33 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 01:34:33 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 286m)
+2026-12-21 01:39:39 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 01:39:39 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 281m)
+2026-12-21 01:44:40 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 01:44:40 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 276m)
+2026-12-21 01:49:41 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 01:49:41 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 271m)
+2026-12-21 01:54:43 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 01:54:43 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 266m)
+2026-12-21 01:59:53 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 01:59:53 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 261m)
+2026-12-21 02:04:54 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 02:04:54 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 256m)
+2026-12-21 02:10:04 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 02:10:04 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 250m)
+2026-12-21 02:15:10 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 02:15:10 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 245m)
+2026-12-21 02:20:10 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 02:20:10 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 240m)
+2026-12-21 02:25:12 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 02:25:12 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 235m)
+2026-12-21 02:30:14 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 02:30:14 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 230m)
+2026-12-21 02:35:19 IST | WARNING | utils.py:42 | Network error ([Errno -3] Temporary failure in name resolution); retrying in 5s (attempt 1/4)
+2026-12-21 02:35:25 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 02:35:25 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 225m)
+2026-12-21 02:40:30 IST | WARNING | utils.py:42 | Network error ([Errno -3] Temporary failure in name resolution); retrying in 5s (attempt 1/4)
+2026-12-21 02:40:36 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 02:40:36 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 220m)
+2026-12-21 02:45:37 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 02:45:37 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 215m)
+2026-12-21 02:50:42 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 02:50:42 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 210m)
+2026-12-21 02:55:44 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 02:55:44 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 205m)
+2026-12-21 03:00:45 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 03:00:45 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 200m)
+2026-12-21 03:05:46 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 03:05:46 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 195m)
+2026-12-21 03:10:52 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 03:10:52 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 190m)
+2026-12-21 03:15:53 IST | WARNING | utils.py:42 | Network error ([Errno -3] Temporary failure in name resolution); retrying in 5s (attempt 1/4)
+2026-12-21 03:16:03 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 03:16:03 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 184m)
+2026-12-21 03:21:09 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 03:21:09 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 179m)
+2026-12-21 03:26:12 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 03:26:12 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 174m)
+2026-12-21 03:31:13 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 03:31:13 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 169m)
+2026-12-21 03:36:14 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 03:36:14 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 164m)
+2026-12-21 03:41:25 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 03:41:25 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 159m)
+2026-12-21 03:46:27 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 03:46:27 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 154m)
+2026-12-21 03:51:32 IST | WARNING | utils.py:42 | Network error ([Errno -3] Temporary failure in name resolution); retrying in 5s (attempt 1/4)
+2026-12-21 03:51:37 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 03:51:37 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 149m)
+2026-12-21 03:56:39 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 03:56:39 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 144m)
+2026-12-21 04:01:41 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 04:01:41 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 139m)
+2026-12-21 04:06:42 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 04:06:42 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 134m)
+2026-12-21 04:11:45 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 04:11:45 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 129m)
+2026-12-21 04:16:46 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 04:16:46 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 124m)
+2026-12-21 04:21:47 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 04:21:47 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 119m)
+2026-12-21 04:26:54 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 04:26:54 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 114m)
+2026-12-21 04:31:59 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 04:31:59 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 108m)
+2026-12-21 04:37:00 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 04:37:00 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 103m)
+2026-12-21 04:42:02 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 04:42:02 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 98m)
+2026-12-21 04:47:08 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 04:47:08 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 93m)
+2026-12-21 04:52:09 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 04:52:09 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 88m)
+2026-12-21 04:57:14 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 04:57:14 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 83m)
+2026-12-21 05:02:15 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 05:02:15 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 78m)
+2026-12-21 05:07:16 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 05:07:16 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 73m)
+2026-12-21 05:12:18 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 05:12:18 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 68m)
+2026-12-21 05:17:19 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 05:17:19 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 63m)
+2026-12-21 05:22:21 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 05:22:21 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 58m)
+2026-12-21 05:27:26 IST | WARNING | utils.py:42 | Network error ([Errno -3] Temporary failure in name resolution); retrying in 5s (attempt 1/4)
+2026-12-21 05:27:36 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 05:27:36 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 53m)
+2026-12-21 05:32:41 IST | WARNING | utils.py:42 | Network error ([Errno -3] Temporary failure in name resolution); retrying in 5s (attempt 1/4)
+2026-12-21 05:32:47 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 05:32:47 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 48m)
+2026-12-21 05:37:52 IST | WARNING | utils.py:42 | Network error ([Errno -3] Temporary failure in name resolution); retrying in 5s (attempt 1/4)
+2026-12-21 05:37:58 IST | WARNING | utils.py:42 | Network error ([Errno -3] Temporary failure in name resolution); retrying in 10s (attempt 2/4)
+2026-12-21 05:38:08 IST | WARNING | utils.py:42 | Network error ([Errno -3] Temporary failure in name resolution); retrying in 20s (attempt 3/4)
+2026-12-21 05:38:30 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 05:38:30 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 42m)
+2026-12-21 05:43:36 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 05:43:36 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 37m)
+2026-12-21 05:48:41 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 05:48:41 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 32m)
+2026-12-21 05:53:42 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 05:53:42 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 27m)
+2026-12-21 05:58:48 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 05:58:48 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 22m)
+2026-12-21 06:03:49 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 06:03:49 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 17m)
+2026-12-21 06:08:50 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 06:08:50 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 12m)
+2026-12-21 06:13:50 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 06:13:50 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 300s (remaining shift: 7m)
+2026-12-21 06:18:51 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 06:18:51 IST | INFO | main.py:429 | Standby heartbeat: no eligible issues to process; next poll in 125s (remaining shift: 2m)
+2026-12-21 06:20:58 IST | INFO | main.py:420 | [Run 20261220_235228] Found 50 open Python issues (0 unprocessed, sorted by severity).
+2026-12-21 06:20:58 IST | INFO | main.py:512 | Shift complete. Report: /home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/reports/morning_report.md | Omega trace: /home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/runs/20261220_235228/omega_trace.json | Log: /home/rathan-r-nayak/Rathan/Hackathon/night-shift-crew/runs/20261220_235228/run.log

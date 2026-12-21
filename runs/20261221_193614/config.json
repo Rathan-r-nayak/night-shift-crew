@@ -1,0 +1,13 @@
+{
+  "target": "../networkx",
+  "project": "Rathan-r-nayak_networkx",
+  "base_branch": "main",
+  "test_cmd": ".venv/bin/pytest -n auto -q --tb=short",
+  "max_issues": 999,
+  "max_hours": 6.2,
+  "poll_interval": 300,
+  "retries": 2,
+  "push": true,
+  "pr": true,
+  "inhibit_sleep": true
+}

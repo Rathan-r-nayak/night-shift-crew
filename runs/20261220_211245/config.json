@@ -1,0 +1,13 @@
+{
+  "target": "../markdown",
+  "project": "Rathan-r-nayak_markdown",
+  "base_branch": "master",
+  "test_cmd": "uv run python -m unittest",
+  "max_issues": 999,
+  "max_hours": 0.1,
+  "poll_interval": 300,
+  "retries": 2,
+  "push": true,
+  "pr": true,
+  "inhibit_sleep": true
+}
