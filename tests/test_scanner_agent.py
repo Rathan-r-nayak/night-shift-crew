@@ -118,3 +118,27 @@ def test_fetch_open_python_issues_fails_fast_on_4xx(
     assert exc_info.value.response.status_code == status_code
     assert calls == 1
     assert sleeps == []
+
+
+def test_triage_issues_caps_per_rule() -> None:
+    """Test that max_per_rule limits issues per rule, keeping highest severities."""
+    issues = [
+        SonarIssue("k_info", "a.py", 1, "python:S1", "info issue", "INFO"),
+        SonarIssue("k_minor", "a.py", 2, "python:S1", "minor issue", "MINOR"),
+        SonarIssue("k_major", "a.py", 3, "python:S1", "major issue", "MAJOR"),
+        SonarIssue("k_info", "b.py", 4, "python:S1", "info issue b", "INFO"),
+    ]
+    result = triage_issues(issues, lambda _key: False, max_per_rule=2)
+    
+    # Should return only 2 issues for python:S1 rule
+    assert len(result) == 2
+    
+    # Both should be from the same rule
+    assert all(issue.rule == "python:S1" for issue in result)
+    
+    # Sorted by severity (BLOCKER > MAJOR > MINOR > INFO, unknown last)
+    severities = [issue.severity for issue in result]
+    # MAJOR comes before INFO
+    assert severities == ["MAJOR", "MINOR"]
+
+
