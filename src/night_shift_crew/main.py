@@ -416,10 +416,11 @@ def main() -> None:
                 time.sleep(sleep_for)
                 continue
             # Line 419: cap at 10 issues per rule per batch so it doesn't loop on 500 S9000s
-            pending = [
-                i for i in triage_issues(issues, state.is_processed, max_per_rule=10)
-                if i.key not in attempted_this_run
-            ]
+            pending = triage_issues(
+                issues,
+                lambda k: state.is_processed(k) or k in attempted_this_run,
+                max_per_rule=10,
+            )
             logger.info("[Run %s] Found %d open Python issues (%d unprocessed, sorted by severity).", safe_run_id, len(issues), len(pending))
 
             if not pending:
