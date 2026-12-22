@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB.svg)](pyproject.toml)
 
-> **Demo Video (≤ 3 min):** `[PLACEHOLDER: Insert Demo Video URL (YouTube / Loom)]`  
+> **Demo Video (≤ 3 min):** [`Demo video`](https://youtu.be/Vrw77b1GDAI)  
 > **SonarQube Cloud Project:** [`Rathan-r-nayak_night-shift-crew`](https://sonarcloud.io/summary/new_code?id=Rathan-r-nayak_night-shift-crew) *(Quality Gate: PASSED on `main`)*  
 > **6+ Hour Unattended Run Log:** [`runs/20261221_193614/run.log`](runs/20261221_193614/run.log) *(6h 12m consecutive unattended shift)*  
 > **Latest Morning Report:** [`reports/morning_report.md`](reports/morning_report.md)
@@ -19,7 +19,7 @@ Your base branch stays untouched — even if an edit fails tests, touches the wr
 
 Night Shift Crew integrates **Tirion** and **Omega** across both build time and autonomous overnight execution:
 
-- **Build-Time Quality Loop (Tirion + SonarQube Cloud):** Developed with Tirion and continuously verified against SonarQube Cloud (`main` passes the default Quality Gate with zero weakening) alongside a **104+ test `pytest` suite** covering scanner pagination, state atomicity, verifier gates, reporter/Slack delivery, and the FastAPI backend.
+- **Build-Time Quality Loop (Tirion + SonarQube Cloud):** Developed with Tirion and continuously verified against SonarQube Cloud (`main` passes the default Quality Gate with zero weakening) alongside a **106 test `pytest` suite** covering scanner pagination, state atomicity, verifier gates, reporter/Slack delivery, and the FastAPI backend.
 - **Runtime Multi-Agent Orchestration (Omega + Tirion):** Every stage of the 4-agent pipeline is instrumented with Omega's `@traced` spans (`FileTraceSink` → `runs/<run_id>/omega_trace.json`), and the Fixer Agent invokes Tirion natively via `omega subagent run --command tirion` so every coding session is tracked in `.omega/subagent-sessions.json` (`omega subagent list`).
 - **Local-First Inference ($0.00 API Cost):** Ran 34.78M tokens across 2,119 tool calls 100% locally on an **NVIDIA GeForce RTX 5070 Laptop GPU** using **`qwen3.5:9b`** (`6.0 GB` VRAM, `24,576` context window via `llamacpp` / Ollama) — zero API billing, zero rate limits, and zero source code leaving the machine.
 
@@ -28,62 +28,26 @@ Night Shift Crew integrates **Tirion** and **Omega** across both build time and 
 ## 4-Agent Architecture
 
 ```mermaid
-flowchart TB
-    SQ["SonarQube Cloud API<br/>Paginated fetch (ps=500, up to 10k)"]
+flowchart LR
+    SQ[("SonarQube Cloud<br/>Open Python Issues")] --> S
 
-    subgraph OMEGA["Omega Orchestration & Observability Layer (@traced)"]
-        direction TB
-        S["1. Triage / Scanner Agent<br/>(scanner_agent.py)<br/>Filter processed • Sort BLOCKER→INFO • Per-rule cap"]
-        F["2. Fixer Agent<br/>(fixer_agent.py)<br/>Creates isolated branch: night-shift/&lt;rule&gt;-&lt;id&gt;"]
-
-        subgraph RUNTIME["Omega Subagent Runtime → Tirion + Local LLM"]
-            direction LR
-            OS["omega subagent run<br/>--command tirion --cwd &lt;repo&gt;<br/>Tracks .omega/subagent-sessions.json"]
-            T["Tirion Coding Agent<br/>Reads context &amp; applies minimal fix<br/>on isolated git branch"]
-            LLM["Local LLM (qwen3.5:9b)<br/>llamacpp / Ollama on RTX 5070<br/>$0.00 API cost • 100% local"]
-            OS -->|"spawns &amp; tracks session"| T
-            T <-->|"tool calls &amp; patches"| LLM
-        end
-
-        subgraph VERIFY["3. Gatekeeper / Verifier Agent (verifier_agent.py)"]
-            direction LR
-            G1["Gate 1: Blast-Radius &amp; Anti-Cheat<br/>Scope check • ≤50 deletions<br/>Blocks # noqa / # NOSONAR / no-op"]
-            G2["Gate 2: Test Suite<br/>Runs --test-cmd<br/>(8,460 pytest tests w/ numpy)"]
-            G3["Gate 3: Diff &amp; PR<br/>Captures unified diff<br/>git push + gh pr create"]
-            G1 --> G2 --> G3
-        end
-
-        R["4. Scribe / Reporter Agent<br/>(reporter_agent.py)<br/>Executive Scoreboard • What Went Wrong • Diffs"]
-
-        S -->|"prioritized issue"| F
-        F -->|"delegates fix"| OS
-        T -->|"modified working tree"| G1
-        VERIFY -.->|"FAIL: git reset --hard<br/>retry w/ error feedback (max 3)"| F
-        G3 -->|"PASS: commit &amp; PR URL"| R
-    end
-
-    subgraph STATE["Crash-Proof State &amp; Omega Telemetry"]
+    subgraph CREW["Night Shift Crew — Autonomous 4-Agent Loop"]
         direction LR
-        ST["Atomic Checkpoints (state.py)<br/>night_shift_state.json + active_run.txt<br/>(tmp → fsync → os.replace)"]
-        TR["Omega Trace Sink<br/>runs/&lt;run_id&gt;/omega_trace.json<br/>(FileTraceSink spans)"]
+        S["1. Scanner Agent<br/>Paginate & triage<br/>(severity + per-rule cap)"]
+        C["2. Coder Agent<br/>Omega / Tirion<br/>(Local qwen3.5:9b)"]
+        V["3. Verifier Agent<br/>Gate 1: Guardrails<br/>Gate 2: pytest"]
+        P["4. PR Creator Agent<br/>Branch, push &<br/>open GitHub PR"]
+
+        S --> C --> V
+        V -- "Pass" --> P
+        V -. "Reject / Timeout<br/>(rollback)" .-> ST
     end
 
-    subgraph DELIVERY["Morning Handoff &amp; Monitoring"]
-        direction LR
-        MD["reports/morning_report.md<br/>&amp; runs/&lt;run_id&gt;/morning_report.md"]
-        GH["GitHub Pull Requests<br/>(base branch untouched)"]
-        UI["Control Center UI<br/>FastAPI + React/Vite"]
-        SL["Slack Incoming Webhook<br/>(optional SLACK_WEBHOOK_URL)"]
-    end
+    ST[("Checkpoint State<br/>state_snapshot.json<br/>(Crash-Safe Resume)")]
+    S <--> ST
+    P --> ST
 
-    SQ --> S
-    S <-->|"skip completed"| ST
-    G3 -->|"checkpoint result"| ST
-    OMEGA -.->|"@traced spans"| TR
-    G3 --> GH
-    R --> MD
-    R --> UI
-    R -.->|"best-effort summary"| SL
+    P --> OUT["Morning Outputs<br/>GitHub PRs · Morning Report<br/>Slack Summary · Control Center UI"]
 
 ```
 
@@ -115,7 +79,7 @@ sequenceDiagram
         F-->>O: Edits target file (or times out)
         O->>V: Gate 1: Blast-radius, scope, comment-only & anti-cheat check
         alt Gate 1 Rejected
-            V-->>O: Rejection reason (e.g. # noqa cheat or >50 deletions)
+            V-->>O: Rejection reason (e.g. noqa cheat or >50 deletions)
             O->>G: git reset --hard & retry with corrective feedback
         else Gate 1 Passed
             O->>V: Gate 2: Run full test suite (--test-cmd)
@@ -170,6 +134,7 @@ Tested unattended for **6 hours 12 minutes** against [`Rathan-r-nayak/networkx`]
 ![alt text](image.png)
 ![alt text](image-1.png)
 ![alt text](image-2.png)
+![alt text](image-3.png)
 
 Every completed shift produces:
 - **Local Morning Report ([`reports/morning_report.md`](reports/morning_report.md)):** Plain-English **Shift Handoff** banner, **Executive Scoreboard**, clickable **Issue Log** linking directly to every PR, honest **What Went Wrong** callouts, and collapsible `<details>` unified diffs.
@@ -199,7 +164,7 @@ Night Shift Crew intentionally opens **isolated review PRs** and never auto-merg
 ### 1. Install Dependencies & Verify Tests
 
 ```bash
-git clone [https://github.com/Rathan-r-nayak/night-shift-crew.git](https://github.com/Rathan-r-nayak/night-shift-crew.git)
+git clone https://github.com/Rathan-r-nayak/night-shift-crew.git
 cd night-shift-crew
 uv sync
 uv run pytest -q
@@ -218,7 +183,7 @@ export SLACK_WEBHOOK_URL="https://hooks.slack.com/services/YOUR/WEBHOOK/URL"
 Start the FastAPI backend and Vite frontend in two terminals:
 
 ```bash
-# Terminal 1 — FastAPI backend ([http://127.0.0.1:8000](http://127.0.0.1:8000))
+# Terminal 1 — FastAPI backend (http://127.0.0.1:8000)
 uv run uvicorn night_shift_crew.api:app --host 127.0.0.1 --port 8000
 ```
 
@@ -323,7 +288,7 @@ night-shift-crew/
 │   ├── state.py                # Atomic JSON checkpointing (fsync + os.replace)
 │   └── utils.py                # Input allowlists, log sanitization & retry backoff
 ├── ui/                         # React + Vite Control Center Dashboard
-├── tests/                      # 104+ unit tests (scanner, fixer, verifier, reporter, state, API)
+├── tests/                      # 106 unit tests (scanner, fixer, verifier, reporter, state, API)
 ├── runs/                       # Timestamped shift logs, Omega traces & per-run reports
 ├── reports/morning_report.md   # Latest shift handoff report
 ├── state/                      # Runtime checkpoints (night_shift_state.json, last_config.json)
