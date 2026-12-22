@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB.svg)](pyproject.toml)
 
-> **Demo Video (≤ 3 min):** [`Demo video`](https://youtu.be/Vrw77b1GDAI)  
+> **Demo Video (≤ 3 min):** [`Demo video`](https://www.youtube.com/watch?v=l8lXHr-wx-U)  
 > **SonarQube Cloud Project:** [`Rathan-r-nayak_night-shift-crew`](https://sonarcloud.io/summary/new_code?id=Rathan-r-nayak_night-shift-crew) *(Quality Gate: PASSED on `main`)*  
 > **6+ Hour Unattended Run Log:** [`runs/20261221_193614/run.log`](runs/20261221_193614/run.log) *(6h 12m consecutive unattended shift)*  
 > **Latest Morning Report:** [`reports/morning_report.md`](reports/morning_report.md)
