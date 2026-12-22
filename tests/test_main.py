@@ -74,6 +74,41 @@ def test_resolve_run_id_explicit_mode_overrides_active_run_file(tmp_path: Path) 
     assert active_file.read_text(encoding="utf-8") == "existing_run"
 
 
+def test_resolve_run_id_new_run_ignores_and_overwrites_stale_active_run_file(tmp_path: Path) -> None:
+    active_file = tmp_path / "state" / "active_run.txt"
+    active_file.parent.mkdir(parents=True)
+    active_file.write_text("20261219_031437\n", encoding="utf-8")
+
+    run_id, mode = main_mod.resolve_run_id(None, active_file, new_run=True)
+
+    assert mode == "new"
+    assert run_id != "20261219_031437"
+    assert main_mod.validate_run_id(run_id) == run_id
+    assert active_file.read_text(encoding="utf-8").strip() == run_id
+
+
+@pytest.mark.parametrize(
+    ("explicit_run_id", "resume_run_id"),
+    [
+        ("custom-run_1", None),
+        (None, "custom-run_2"),
+    ],
+)
+def test_resolve_run_id_new_run_rejects_explicit_or_resume(
+    tmp_path: Path,
+    explicit_run_id: str | None,
+    resume_run_id: str | None,
+) -> None:
+    active_file = tmp_path / "state" / "active_run.txt"
+    with pytest.raises(ValueError, match="cannot be combined"):
+        main_mod.resolve_run_id(
+            explicit_run_id,
+            active_file,
+            resume_run_id=resume_run_id,
+            new_run=True,
+        )
+
+
 def _setup_polling_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, args: list[str]) -> dict:
     target = tmp_path / "target"
     (target / ".git").mkdir(parents=True)
@@ -729,3 +764,172 @@ def test_new_run_retries_previously_failed_issue(
     main_mod.main()
 
     assert processed_keys == ["k_failed_prev"]
+
+
+def test_main_new_run_ignores_stale_active_run_and_preserves_state(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    stale_run_id = "20261219_031437"
+    _setup_polling_env(
+        tmp_path,
+        monkeypatch,
+        ["--new-run", "--max-hours", "0.05", "--poll-interval", "0", "--max-issues", "5"],
+    )
+    state_dir = tmp_path / "state"
+    state_dir.mkdir()
+    active_file = state_dir / "active_run.txt"
+    active_file.write_text(f"{stale_run_id}\n", encoding="utf-8")
+
+    store = StateStore(state_dir / "night_shift_state.json")
+    store.record(
+        IssueRecord(
+            key="k_fixed_prev",
+            rule="python:S100",
+            file_path="a.py",
+            line=1,
+            status="FIXED",
+            branch="night-shift/python-S100-k_fixed_prev",
+            attempts=1,
+            duration_sec=1.0,
+            last_run_id=stale_run_id,
+        )
+    )
+    store.record(
+        IssueRecord(
+            key="k_failed_prev",
+            rule="python:S200",
+            file_path="b.py",
+            line=2,
+            status="FAILED",
+            branch="night-shift/python-S200-k_failed_prev",
+            attempts=2,
+            duration_sec=5.0,
+            last_run_id=stale_run_id,
+        )
+    )
+
+    recover_flags: list[bool] = []
+    observed_active_ids: list[str] = []
+    processed: list[tuple[str, str]] = []
+
+    monkeypatch.setattr(
+        main_mod,
+        "recover_and_prepare_repo",
+        lambda _repo, branch, force_clean=False: (recover_flags.append(force_clean), branch)[1],
+    )
+    monkeypatch.setattr(
+        main_mod,
+        "fetch_open_python_issues",
+        lambda *_a, **_kw: [
+            SonarIssue("k_fixed_prev", "a.py", 1, "python:S100", "skip me", "MAJOR"),
+            SonarIssue("k_failed_prev", "b.py", 2, "python:S200", "retry me", "MAJOR"),
+        ],
+    )
+
+    def fake_process(**kwargs) -> IssueRecord:
+        issue: SonarIssue = kwargs["issue"]
+        run_id = kwargs.get("run_id", "")
+        observed_active_ids.append(active_file.read_text(encoding="utf-8").strip())
+        processed.append((issue.key, run_id))
+        return IssueRecord(
+            key=issue.key,
+            rule=issue.rule,
+            file_path=issue.file_path,
+            line=issue.line,
+            status="FIXED",
+            branch=issue.branch_name,
+            attempts=1,
+            duration_sec=1.0,
+            last_run_id=run_id,
+        )
+
+    monkeypatch.setattr(main_mod, "process_issue", fake_process)
+
+    main_mod.main()
+
+    assert recover_flags == [False]
+    assert len(processed) == 1
+    assert processed[0][0] == "k_failed_prev"
+    new_run_id = processed[0][1]
+    assert new_run_id != stale_run_id
+    assert observed_active_ids == [new_run_id]
+    assert not (tmp_path / "runs" / stale_run_id).exists()
+    assert (tmp_path / "runs" / new_run_id).is_dir()
+
+    # Checkpointed FIXED issue remains in state/night_shift_state.json
+    persisted = json.loads((state_dir / "night_shift_state.json").read_text(encoding="utf-8"))
+    assert persisted["k_fixed_prev"]["status"] == "FIXED"
+    assert persisted["k_fixed_prev"]["last_run_id"] == stale_run_id
+    assert persisted["k_failed_prev"]["status"] == "FIXED"
+    assert persisted["k_failed_prev"]["last_run_id"] == new_run_id
+
+
+def test_main_without_new_run_auto_resumes_from_active_run_file(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    stale_run_id = "20261219_031437"
+    _setup_polling_env(
+        tmp_path,
+        monkeypatch,
+        ["--max-hours", "0.05", "--poll-interval", "0", "--max-issues", "5"],
+    )
+    state_dir = tmp_path / "state"
+    state_dir.mkdir()
+    (state_dir / "active_run.txt").write_text(f"{stale_run_id}\n", encoding="utf-8")
+
+    recover_flags: list[bool] = []
+    processed: list[tuple[str, str]] = []
+
+    monkeypatch.setattr(
+        main_mod,
+        "recover_and_prepare_repo",
+        lambda _repo, branch, force_clean=False: (recover_flags.append(force_clean), branch)[1],
+    )
+    monkeypatch.setattr(
+        main_mod,
+        "fetch_open_python_issues",
+        lambda *_a, **_kw: [SonarIssue("k_res", "a.py", 1, "python:S100", "resume", "MAJOR")],
+    )
+
+    def fake_process(**kwargs) -> IssueRecord:
+        issue: SonarIssue = kwargs["issue"]
+        run_id = kwargs.get("run_id", "")
+        processed.append((issue.key, run_id))
+        return IssueRecord(
+            key=issue.key,
+            rule=issue.rule,
+            file_path=issue.file_path,
+            line=issue.line,
+            status="FIXED",
+            branch=issue.branch_name,
+            attempts=1,
+            duration_sec=1.0,
+            last_run_id=run_id,
+        )
+
+    monkeypatch.setattr(main_mod, "process_issue", fake_process)
+
+    main_mod.main()
+
+    assert recover_flags == [True]
+    assert processed == [("k_res", stale_run_id)]
+    assert (tmp_path / "runs" / stale_run_id).is_dir()
+
+
+@pytest.mark.parametrize(
+    "conflict_args",
+    [
+        ["--new-run", "--run-id", "custom-run_1"],
+        ["--new-run", "--resume", "custom-run_2"],
+    ],
+)
+def test_main_rejects_new_run_with_run_id_or_resume(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    conflict_args: list[str],
+) -> None:
+    _setup_polling_env(tmp_path, monkeypatch, conflict_args)
+    with pytest.raises(SystemExit):
+        main_mod.main()

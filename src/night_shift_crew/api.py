@@ -79,7 +79,10 @@ def _build_shift_command(
     payload: StartRunRequest,
     *,
     resume_run_id: str | None = None,
+    new_run: bool = False,
 ) -> list[str]:
+    if resume_run_id is not None and new_run:
+        raise ValueError("new_run and resume_run_id cannot be combined.")
     cmd: list[str] = []
     if payload.inhibit_sleep and shutil.which("systemd-inhibit") is not None:
         cmd.extend(
@@ -117,6 +120,8 @@ def _build_shift_command(
     )
     if resume_run_id is not None:
         cmd.extend(["--resume", resume_run_id])
+    elif new_run:
+        cmd.append("--new-run")
     if payload.push:
         cmd.append("--push")
     if payload.pr:
@@ -382,7 +387,7 @@ def start_run(payload: StartRunRequest) -> dict[str, Any]:
         )
 
     _save_json_file(_last_config_file(), payload.model_dump())
-    cmd = _build_shift_command(payload)
+    cmd = _build_shift_command(payload, new_run=True)
 
     global _active_proc
     proc = subprocess.Popen(cmd, start_new_session=True)

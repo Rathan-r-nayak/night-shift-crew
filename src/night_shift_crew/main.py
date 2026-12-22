@@ -35,6 +35,7 @@ from night_shift_crew.state import IssueRecord, StateStore
 
 IST = timezone(timedelta(hours=5, minutes=30), "IST")
 RUN_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
+NEW_RUN_CONFLICT_ERROR = "--new-run cannot be combined with --run-id or --resume."
 logger = logging.getLogger(__name__)
 
 
@@ -79,26 +80,39 @@ def configure_logging(log_path: Path) -> None:
     root.addHandler(file_handler)
 
 
+def _write_active_run_id(active_run_file: Path, run_id: str) -> None:
+    active_run_file.parent.mkdir(parents=True, exist_ok=True)
+    active_run_file.write_text(run_id, encoding="utf-8")
+
+
 def resolve_run_id(
     explicit_run_id: str | None,
     active_run_file: Path,
     *,
     resume_run_id: str | None = None,
+    new_run: bool = False,
 ) -> tuple[str, str]:
-    if resume_run_id and resume_run_id.strip():
-        run_id = validate_run_id(resume_run_id)
-        active_run_file.parent.mkdir(parents=True, exist_ok=True)
-        active_run_file.write_text(run_id, encoding="utf-8")
+    """Resolve the run ID and mode ('new', 'explicit', or 'resumed').
+
+    ``new_run`` is mutually exclusive with ``explicit_run_id`` (``--run-id``)
+    and ``resume_run_id`` (``--resume``); combining them raises ``ValueError``.
+    """
+    clean_resume = resume_run_id.strip() if resume_run_id else ""
+    clean_explicit = explicit_run_id.strip() if explicit_run_id else ""
+    if new_run and (clean_explicit or clean_resume):
+        raise ValueError(NEW_RUN_CONFLICT_ERROR)
+    if clean_resume:
+        run_id = validate_run_id(clean_resume)
+        _write_active_run_id(active_run_file, run_id)
         return run_id, "resumed"
-    if explicit_run_id and explicit_run_id.strip():
-        return validate_run_id(explicit_run_id), "explicit"
-    if active_run_file.exists():
+    if clean_explicit:
+        return validate_run_id(clean_explicit), "explicit"
+    if not new_run and active_run_file.exists():
         existing = active_run_file.read_text(encoding="utf-8").strip()
         if existing:
             return validate_run_id(existing), "resumed"
     run_id = datetime.now(IST).strftime("%Y%m%d_%H%M%S")
-    active_run_file.parent.mkdir(parents=True, exist_ok=True)
-    active_run_file.write_text(run_id, encoding="utf-8")
+    _write_active_run_id(active_run_file, run_id)
     return run_id, "new"
 
 
@@ -291,6 +305,14 @@ def main() -> None:
         help="Crash-resume an interrupted run_id under runs/, skipping already-fixed issues",
     )
     parser.add_argument(
+        "--new-run",
+        action="store_true",
+        help=(
+            "Start a fresh run_id and ignore any existing state/active_run.txt "
+            "(mutually exclusive with --run-id and --resume)"
+        ),
+    )
+    parser.add_argument(
         "--test-cmd",
         default="uv run pytest -q --tb=short",
         help="Test command to run for verification",
@@ -301,6 +323,11 @@ def main() -> None:
         help="Invoke tirion directly instead of wrapping with 'omega subagent run'",
     )
     args = parser.parse_args()
+
+    if args.new_run and (
+        (args.run_id and args.run_id.strip()) or (args.resume and args.resume.strip())
+    ):
+        parser.error(NEW_RUN_CONFLICT_ERROR)
 
     test_cmd = shlex.split(args.test_cmd)
     if not test_cmd:
@@ -319,6 +346,7 @@ def main() -> None:
         args.run_id,
         active_run_file,
         resume_run_id=args.resume,
+        new_run=args.new_run,
     )
     runs_root = Path("runs").resolve()
     run_dir = (runs_root / run_id).resolve()

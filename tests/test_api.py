@@ -397,6 +397,8 @@ def test_start_run_spawns_detached_process_and_conflicts_if_running(
     ]
     assert "--push" in cmd
     assert "--pr" not in cmd
+    assert "--new-run" in cmd
+    assert "--resume" not in cmd
     assert (tmp_path / "state" / "active_pid.txt").read_text(encoding="utf-8") == "7777"
     saved_config = json.loads((tmp_path / "state" / "last_config.json").read_text(encoding="utf-8"))
     assert saved_config["project"] == "org_TextBlob"
@@ -470,6 +472,7 @@ def test_resume_run_loads_config_spawns_resume_and_handles_conflicts_and_missing
     ]
     assert "--resume" in cmd
     assert cmd[cmd.index("--resume") + 1] == run_id
+    assert "--new-run" not in cmd
     assert (state_dir / "active_pid.txt").read_text(encoding="utf-8") == "8888"
     assert (run_dir / "config.json").exists()
 
@@ -504,3 +507,9 @@ def test_stop_run_sends_sigterm_and_cleans_pid_file(
     resp2 = client.post("/api/runs/stop")
     assert resp2.status_code == 200
     assert resp2.json() == {"stopped": False}
+
+
+def test_build_shift_command_rejects_new_run_with_resume_run_id() -> None:
+    payload = api_mod.StartRunRequest(target="../TextBlob", project="org_TextBlob")
+    with pytest.raises(ValueError, match="cannot be combined"):
+        api_mod._build_shift_command(payload, resume_run_id="20261220_190500", new_run=True)
