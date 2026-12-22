@@ -19,7 +19,7 @@ Your base branch stays untouched — even if an edit fails tests, touches the wr
 
 Night Shift Crew integrates **Tirion** and **Omega** across both build time and autonomous overnight execution:
 
-- **Build-Time Quality Loop (Tirion + SonarQube Cloud):** Developed with Tirion and continuously verified against SonarQube Cloud (`main` passes the default Quality Gate with zero weakening) alongside a **106 test `pytest` suite** covering scanner pagination, state atomicity, verifier gates, reporter/Slack delivery, and the FastAPI backend.
+- **Build-Time Quality Loop (Tirion + SonarQube Cloud):** Developed with Tirion and continuously verified against SonarQube Cloud (`main` passes the default Quality Gate with zero weakening) alongside a **114 test `pytest` suite** covering scanner pagination, state atomicity, verifier gates, reporter/Slack delivery, and the FastAPI backend.
 - **Runtime Multi-Agent Orchestration (Omega + Tirion):** Every stage of the 4-agent pipeline is instrumented with Omega's `@traced` spans (`FileTraceSink` → `runs/<run_id>/omega_trace.json`), and the Fixer Agent invokes Tirion natively via `omega subagent run --command tirion` so every coding session is tracked in `.omega/subagent-sessions.json` (`omega subagent list`).
 - **Local-First Inference ($0.00 API Cost):** Ran 34.78M tokens across 2,119 tool calls 100% locally on an **NVIDIA GeForce RTX 5070 Laptop GPU** using **`qwen3.5:9b`** (`6.0 GB` VRAM, `24,576` context window via `llamacpp` / Ollama) — zero API billing, zero rate limits, and zero source code leaving the machine.
 
@@ -131,10 +131,10 @@ Tested unattended for **6 hours 12 minutes** against [`Rathan-r-nayak/networkx`]
 
 ### Morning Report, Slack Handoff & Control Center UI
 
-![alt text](image.png)
-![alt text](image-1.png)
-![alt text](image-2.png)
-![alt text](image-3.png)
+![night-shift-crew dashboard](image.png)
+![night-shift-crew console logs](image-1.png)
+![night-shift-crew morning report](image-2.png)
+![night-shift-crew slack message](image-3.png)
 
 Every completed shift produces:
 - **Local Morning Report ([`reports/morning_report.md`](reports/morning_report.md)):** Plain-English **Shift Handoff** banner, **Executive Scoreboard**, clickable **Issue Log** linking directly to every PR, honest **What Went Wrong** callouts, and collapsible `<details>` unified diffs.
@@ -194,7 +194,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`, click **Start Unattended Shift**, enter your target repo path, SonarQube project key, and test command, and launch.
+Open `http://localhost:5173`, click **Start Shift**, enter your target repo path, SonarQube project key, and test command, and launch.
 
 ### 4. Option B — Run Directly via CLI
 
@@ -288,7 +288,7 @@ night-shift-crew/
 │   ├── state.py                # Atomic JSON checkpointing (fsync + os.replace)
 │   └── utils.py                # Input allowlists, log sanitization & retry backoff
 ├── ui/                         # React + Vite Control Center Dashboard
-├── tests/                      # 106 unit tests (scanner, fixer, verifier, reporter, state, API)
+├── tests/                      # 114 unit tests (scanner, fixer, verifier, reporter, state, API)
 ├── runs/                       # Timestamped shift logs, Omega traces & per-run reports
 ├── reports/morning_report.md   # Latest shift handoff report
 ├── state/                      # Runtime checkpoints (night_shift_state.json, last_config.json)
